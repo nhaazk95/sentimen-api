@@ -1390,7 +1390,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                 print(f"[AGENTIC DEBUG] Berpikir step ke-{step+1}...", flush=True)
                 
                 payload = {
-                    "model": os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant"),
+                    "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
                     "messages": messages,
                     "tools": AGENT_TOOLS_SCHEMA,
                     "tool_choice": "auto",

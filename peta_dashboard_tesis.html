@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_c90b9b5c81b1333f017b988b550ffc65 {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_c90b9b5c81b1333f017b988b550ffc65" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_c90b9b5c81b1333f017b988b550ffc65 = L.map(
+                "map_c90b9b5c81b1333f017b988b550ffc65",
+                {
+                    center: [-7.45, 109.25],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 11,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_5934cfdd2f88d232b51eedb023b4315a = L.tileLayer(
+                "https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/{z}/{x}/{y}?access_token=pk.eyJ1IjoibmhhYXprIiwiYSI6ImNtdW51Z3liajBkYmcyeHE3dHYwaW1wZmYifQ.CvBbuiQZHlSCpzni9EU-og",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; Mapbox \u0026copy; OpenStreetMap contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_5934cfdd2f88d232b51eedb023b4315a.addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var marker_9e7959ca8d5adddb4c3653a6868fe0ec = L.marker(
+                [-7.416814057694569, 109.2435976625654],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_b5428f5edf53a5805e5b9bf4701e8d3a = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_e92aba88b2e0871531ea47e5194fe1d1 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_7408c3e526073cdcc1ccdb7e71c4cb9e = $(`<div id="html_7408c3e526073cdcc1ccdb7e71c4cb9e" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RS Jatiwinangun</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 101</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_e92aba88b2e0871531ea47e5194fe1d1.setContent(html_7408c3e526073cdcc1ccdb7e71c4cb9e);
+            
+        
+
+        marker_9e7959ca8d5adddb4c3653a6868fe0ec.bindPopup(popup_e92aba88b2e0871531ea47e5194fe1d1)
+        ;
+
+        
+    
+    
+            marker_9e7959ca8d5adddb4c3653a6868fe0ec.bindTooltip(
+                `<div>
+                     RS Jatiwinangun
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_9e7959ca8d5adddb4c3653a6868fe0ec.setIcon(div_icon_b5428f5edf53a5805e5b9bf4701e8d3a);
+            
+    
+            var marker_614e7e67af082ea2dbb75edd79983e89 = L.marker(
+                [-7.440455314694081, 109.23256818103307],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_e2e8b90b5d2c4caf56f63d3f02cf5570 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_a94dc93e609f60b9f1ceccf9b869f9ae = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_d8a3aec7c544d1dbdad82e92be0b706e = $(`<div id="html_d8a3aec7c544d1dbdad82e92be0b706e" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RS Khusus Mata Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 547</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_a94dc93e609f60b9f1ceccf9b869f9ae.setContent(html_d8a3aec7c544d1dbdad82e92be0b706e);
+            
+        
+
+        marker_614e7e67af082ea2dbb75edd79983e89.bindPopup(popup_a94dc93e609f60b9f1ceccf9b869f9ae)
+        ;
+
+        
+    
+    
+            marker_614e7e67af082ea2dbb75edd79983e89.bindTooltip(
+                `<div>
+                     RS Khusus Mata Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_614e7e67af082ea2dbb75edd79983e89.setIcon(div_icon_e2e8b90b5d2c4caf56f63d3f02cf5570);
+            
+    
+            var marker_4c0fcad5e404a3803662c8efd4e1ac01 = L.marker(
+                [-7.4149351058644895, 109.24556946569088],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_97d956104b50fa0170ab9d8bfb5546e9 = L.divIcon({
+  "html": "\n    \u003csvg width=\"34.36931687685298\" height=\"44.68011193990887\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [34.36931687685298, 44.68011193990887],
+  "iconAnchor": [17.18465843842649, 44.68011193990887],
+  "className": "empty",
+});
+        
+    
+        var popup_dd9bbb760fbb73b3004197704a9b3f1a = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_c7354d1c28b202f1a16d8ebc1b6e2508 = $(`<div id="html_c7354d1c28b202f1a16d8ebc1b6e2508" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RS TK III Wijayakusuma Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 17</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_dd9bbb760fbb73b3004197704a9b3f1a.setContent(html_c7354d1c28b202f1a16d8ebc1b6e2508);
+            
+        
+
+        marker_4c0fcad5e404a3803662c8efd4e1ac01.bindPopup(popup_dd9bbb760fbb73b3004197704a9b3f1a)
+        ;
+
+        
+    
+    
+            marker_4c0fcad5e404a3803662c8efd4e1ac01.bindTooltip(
+                `<div>
+                     RS TK III Wijayakusuma Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_4c0fcad5e404a3803662c8efd4e1ac01.setIcon(div_icon_97d956104b50fa0170ab9d8bfb5546e9);
+            
+    
+            var marker_c62284eaafc8a4eb04242932baf15715 = L.marker(
+                [-7.4149351058644895, 109.24556946569088],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_0a2191a1794fac15bb55eb39a5c07121 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_89fb4d27185745e7d6f2b30160d39e45 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_0e69fdf809be635b2158e8feba96ad71 = $(`<div id="html_0e69fdf809be635b2158e8feba96ad71" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RS TK. III Wijayakusuma Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 463</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_89fb4d27185745e7d6f2b30160d39e45.setContent(html_0e69fdf809be635b2158e8feba96ad71);
+            
+        
+
+        marker_c62284eaafc8a4eb04242932baf15715.bindPopup(popup_89fb4d27185745e7d6f2b30160d39e45)
+        ;
+
+        
+    
+    
+            marker_c62284eaafc8a4eb04242932baf15715.bindTooltip(
+                `<div>
+                     RS TK. III Wijayakusuma Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_c62284eaafc8a4eb04242932baf15715.setIcon(div_icon_0a2191a1794fac15bb55eb39a5c07121);
+            
+    
+            var marker_fb6483e83b3ad998142b3f9f14fd5f41 = L.marker(
+                [-7.410368390437872, 109.25357422151436],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_34baa130d3aef0e21f84a58665f9c564 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_fb6455c0e13ed7bb277711e4ce6441ab = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_6d994e90bf3172c7b98153228234b657 = $(`<div id="html_6d994e90bf3172c7b98153228234b657" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSGMP UNSOED PURWOKERTO</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 320</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_fb6455c0e13ed7bb277711e4ce6441ab.setContent(html_6d994e90bf3172c7b98153228234b657);
+            
+        
+
+        marker_fb6483e83b3ad998142b3f9f14fd5f41.bindPopup(popup_fb6455c0e13ed7bb277711e4ce6441ab)
+        ;
+
+        
+    
+    
+            marker_fb6483e83b3ad998142b3f9f14fd5f41.bindTooltip(
+                `<div>
+                     RSGMP UNSOED PURWOKERTO
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_fb6483e83b3ad998142b3f9f14fd5f41.setIcon(div_icon_34baa130d3aef0e21f84a58665f9c564);
+            
+    
+            var marker_f83edffc29dd6b4c78d7a2caee5f184f = L.marker(
+                [-7.410368390437872, 109.25357422151436],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_ba551613ce59561870d56c66f6e31b5c = L.divIcon({
+  "html": "\n    \u003csvg width=\"25.0\" height=\"32.5\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#fb7185\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [25.0, 32.5],
+  "iconAnchor": [12.5, 32.5],
+  "className": "empty",
+});
+        
+    
+        var popup_93782131bd0cdd5c66c1aee1499339a0 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_4936f4212b5ba510b6ac657051f6f791 = $(`<div id="html_4936f4212b5ba510b6ac657051f6f791" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSGMP UNSOED Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 1</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#fb7185; font-weight:bold;'>Negatif</span></p>     </div>     </div>`)[0];
+                popup_93782131bd0cdd5c66c1aee1499339a0.setContent(html_4936f4212b5ba510b6ac657051f6f791);
+            
+        
+
+        marker_f83edffc29dd6b4c78d7a2caee5f184f.bindPopup(popup_93782131bd0cdd5c66c1aee1499339a0)
+        ;
+
+        
+    
+    
+            marker_f83edffc29dd6b4c78d7a2caee5f184f.bindTooltip(
+                `<div>
+                     RSGMP UNSOED Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_f83edffc29dd6b4c78d7a2caee5f184f.setIcon(div_icon_ba551613ce59561870d56c66f6e31b5c);
+            
+    
+            var marker_efd41e1b19bc5766b44ccffdba8bd3a6 = L.marker(
+                [-7.433050642506938, 109.24087505092629],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_f5aaffb4195bf578f5615c18fc0d2005 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_362b047a8740aa80a2614b1cdbb4359e = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_3c6d20d01e44dec2255de2d9b4fa61b1 = $(`<div id="html_3c6d20d01e44dec2255de2d9b4fa61b1" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSIA Budhi Asih</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 128</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_362b047a8740aa80a2614b1cdbb4359e.setContent(html_3c6d20d01e44dec2255de2d9b4fa61b1);
+            
+        
+
+        marker_efd41e1b19bc5766b44ccffdba8bd3a6.bindPopup(popup_362b047a8740aa80a2614b1cdbb4359e)
+        ;
+
+        
+    
+    
+            marker_efd41e1b19bc5766b44ccffdba8bd3a6.bindTooltip(
+                `<div>
+                     RSIA Budhi Asih
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_efd41e1b19bc5766b44ccffdba8bd3a6.setIcon(div_icon_f5aaffb4195bf578f5615c18fc0d2005);
+            
+    
+            var marker_8a880f43f34d3242811130405ecf1ec7 = L.marker(
+                [-7.420451108570879, 109.24306387605714],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_a3075370e9fcb559b6231ddcf656baab = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_a588751868efbe1969d6f77104347702 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_0fdcc5f8b25d042717b068acfbd91211 = $(`<div id="html_0fdcc5f8b25d042717b068acfbd91211" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSIA Bunda Arif</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 413</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_a588751868efbe1969d6f77104347702.setContent(html_0fdcc5f8b25d042717b068acfbd91211);
+            
+        
+
+        marker_8a880f43f34d3242811130405ecf1ec7.bindPopup(popup_a588751868efbe1969d6f77104347702)
+        ;
+
+        
+    
+    
+            marker_8a880f43f34d3242811130405ecf1ec7.bindTooltip(
+                `<div>
+                     RSIA Bunda Arif
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_8a880f43f34d3242811130405ecf1ec7.setIcon(div_icon_a3075370e9fcb559b6231ddcf656baab);
+            
+    
+            var marker_2233f00a7f3a97f1dc573b22ccada09a = L.marker(
+                [-7.420451108570879, 109.24306387605714],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_fdeff4c3b8ebf24b34013ddb195509c0 = L.divIcon({
+  "html": "\n    \u003csvg width=\"28.70820393249937\" height=\"37.32066511224918\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [28.70820393249937, 37.32066511224918],
+  "iconAnchor": [14.354101966249685, 37.32066511224918],
+  "className": "empty",
+});
+        
+    
+        var popup_53934ec5d0df87128fbd8dc0ee5ff0fa = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_ef2f5fa32a6561284464d1b5199d1b6f = $(`<div id="html_ef2f5fa32a6561284464d1b5199d1b6f" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSIA Bunda Arif Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 5</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_53934ec5d0df87128fbd8dc0ee5ff0fa.setContent(html_ef2f5fa32a6561284464d1b5199d1b6f);
+            
+        
+
+        marker_2233f00a7f3a97f1dc573b22ccada09a.bindPopup(popup_53934ec5d0df87128fbd8dc0ee5ff0fa)
+        ;
+
+        
+    
+    
+            marker_2233f00a7f3a97f1dc573b22ccada09a.bindTooltip(
+                `<div>
+                     RSIA Bunda Arif Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_2233f00a7f3a97f1dc573b22ccada09a.setIcon(div_icon_fdeff4c3b8ebf24b34013ddb195509c0);
+            
+    
+            var marker_5865ba6f6a81bd37376c3adb1ccea71a = L.marker(
+                [-7.408133467926137, 109.0834750914015],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_a777fb8b73bb8d4a21df922ad5596ea2 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_136b8c2a28e7154df5e2a92a7136b2c4 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_1355272520611f0f61e4072e641b17da = $(`<div id="html_1355272520611f0f61e4072e641b17da" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSKB MITRA ARIVA</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 265</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_136b8c2a28e7154df5e2a92a7136b2c4.setContent(html_1355272520611f0f61e4072e641b17da);
+            
+        
+
+        marker_5865ba6f6a81bd37376c3adb1ccea71a.bindPopup(popup_136b8c2a28e7154df5e2a92a7136b2c4)
+        ;
+
+        
+    
+    
+            marker_5865ba6f6a81bd37376c3adb1ccea71a.bindTooltip(
+                `<div>
+                     RSKB MITRA ARIVA
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_5865ba6f6a81bd37376c3adb1ccea71a.setIcon(div_icon_a777fb8b73bb8d4a21df922ad5596ea2);
+            
+    
+            var marker_e1bc6dc147a8aa33912ddeff0d106cb2 = L.marker(
+                [-7.3896785437550045, 109.22330625529057],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_34305a9875f0291816dc86620596f766 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_ee426d0464cf2a3d15fa1ba260638efb = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_52b647e00058f85b0aa49a9153837811 = $(`<div id="html_52b647e00058f85b0aa49a9153837811" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Ananda Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 476</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_ee426d0464cf2a3d15fa1ba260638efb.setContent(html_52b647e00058f85b0aa49a9153837811);
+            
+        
+
+        marker_e1bc6dc147a8aa33912ddeff0d106cb2.bindPopup(popup_ee426d0464cf2a3d15fa1ba260638efb)
+        ;
+
+        
+    
+    
+            marker_e1bc6dc147a8aa33912ddeff0d106cb2.bindTooltip(
+                `<div>
+                     RSU Ananda Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_e1bc6dc147a8aa33912ddeff0d106cb2.setIcon(div_icon_34305a9875f0291816dc86620596f766);
+            
+    
+            var marker_ff4633be55715de4d9f6a6f60abc7ad8 = L.marker(
+                [-7.447576218569476, 109.25292410489324],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_0711b3465c950f68d423bc6b8cf47f2b = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_dc69af3ce1d3aa0dbde6f05a28b5db9a = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_71e0e6a4019d7e731165197bc133d450 = $(`<div id="html_71e0e6a4019d7e731165197bc133d450" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Dadi Keluarga Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 624</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_dc69af3ce1d3aa0dbde6f05a28b5db9a.setContent(html_71e0e6a4019d7e731165197bc133d450);
+            
+        
+
+        marker_ff4633be55715de4d9f6a6f60abc7ad8.bindPopup(popup_dc69af3ce1d3aa0dbde6f05a28b5db9a)
+        ;
+
+        
+    
+    
+            marker_ff4633be55715de4d9f6a6f60abc7ad8.bindTooltip(
+                `<div>
+                     RSU Dadi Keluarga Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_ff4633be55715de4d9f6a6f60abc7ad8.setIcon(div_icon_0711b3465c950f68d423bc6b8cf47f2b);
+            
+    
+            var marker_5604445733cc49c8971d4540e1f79931 = L.marker(
+                [-7.391309544597736, 109.25404412854198],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_e07f148613c5b19e03fca0fefd469f32 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_2f1cfa6390aad13ef68cb634e47429c8 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_bdf9a0cbb8f510cb34dae9e20e63ae58 = $(`<div id="html_bdf9a0cbb8f510cb34dae9e20e63ae58" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Hidayah Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 153</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_2f1cfa6390aad13ef68cb634e47429c8.setContent(html_bdf9a0cbb8f510cb34dae9e20e63ae58);
+            
+        
+
+        marker_5604445733cc49c8971d4540e1f79931.bindPopup(popup_2f1cfa6390aad13ef68cb634e47429c8)
+        ;
+
+        
+    
+    
+            marker_5604445733cc49c8971d4540e1f79931.bindTooltip(
+                `<div>
+                     RSU Hidayah Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_5604445733cc49c8971d4540e1f79931.setIcon(div_icon_e07f148613c5b19e03fca0fefd469f32);
+            
+    
+            var marker_e61f303d418bcb5c5bc9113de0c89b0c = L.marker(
+                [-7.592364839268939, 109.27478183743457],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_34616696447ef91d55d6816557dc922c = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_af8892ff457f4e6bc4ffe15629921870 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_0d7a81ec33f8ed090a93b38b98dcb38e = $(`<div id="html_0d7a81ec33f8ed090a93b38b98dcb38e" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Medika Lestari</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 662</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_af8892ff457f4e6bc4ffe15629921870.setContent(html_0d7a81ec33f8ed090a93b38b98dcb38e);
+            
+        
+
+        marker_e61f303d418bcb5c5bc9113de0c89b0c.bindPopup(popup_af8892ff457f4e6bc4ffe15629921870)
+        ;
+
+        
+    
+    
+            marker_e61f303d418bcb5c5bc9113de0c89b0c.bindTooltip(
+                `<div>
+                     RSU Medika Lestari
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_e61f303d418bcb5c5bc9113de0c89b0c.setIcon(div_icon_34616696447ef91d55d6816557dc922c);
+            
+    
+            var marker_b40fc51c9083751af602d00d24cfa668 = L.marker(
+                [-7.5253730536097265, 109.29344635092632],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_1f19cb6d98a303a7edccca8c215fdb7a = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_e0db9c17c9e7404412983f7a2e86c6f3 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_e536206f0e3691b33f8581c275afaca5 = $(`<div id="html_e536206f0e3691b33f8581c275afaca5" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Siaga Medika Banyumas</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 681</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_e0db9c17c9e7404412983f7a2e86c6f3.setContent(html_e536206f0e3691b33f8581c275afaca5);
+            
+        
+
+        marker_b40fc51c9083751af602d00d24cfa668.bindPopup(popup_e0db9c17c9e7404412983f7a2e86c6f3)
+        ;
+
+        
+    
+    
+            marker_b40fc51c9083751af602d00d24cfa668.bindTooltip(
+                `<div>
+                     RSU Siaga Medika Banyumas
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_b40fc51c9083751af602d00d24cfa668.setIcon(div_icon_1f19cb6d98a303a7edccca8c215fdb7a);
+            
+    
+            var marker_b4954fb489c90b70f59cdecbe189da7d = L.marker(
+                [-7.4254277393692645, 109.2617808490737],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_f1bdc382ae2392a0513b39f0bd8a20ab = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_c9c7610a194e19a13a3b71f78fcf3c34 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_14c4afdc59ff91b27cdefec5cdbb9a20 = $(`<div id="html_14c4afdc59ff91b27cdefec5cdbb9a20" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Sinar Kasih Purwokerto</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 377</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_c9c7610a194e19a13a3b71f78fcf3c34.setContent(html_14c4afdc59ff91b27cdefec5cdbb9a20);
+            
+        
+
+        marker_b4954fb489c90b70f59cdecbe189da7d.bindPopup(popup_c9c7610a194e19a13a3b71f78fcf3c34)
+        ;
+
+        
+    
+    
+            marker_b4954fb489c90b70f59cdecbe189da7d.bindTooltip(
+                `<div>
+                     RSU Sinar Kasih Purwokerto
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_b4954fb489c90b70f59cdecbe189da7d.setIcon(div_icon_f1bdc382ae2392a0513b39f0bd8a20ab);
+            
+    
+            var marker_56809537c28c1eef2f2639fa5ff30882 = L.marker(
+                [-7.458980524472571, 109.2718327045503],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_0c06aed246b457e2e55232171b5902e0 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_54b382c6bd8f48317830345087fddf40 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_04551bc944c859c686e0b1a0d4bc6884 = $(`<div id="html_04551bc944c859c686e0b1a0d4bc6884" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSU Wiradadi Husada Banyumas</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 217</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_54b382c6bd8f48317830345087fddf40.setContent(html_04551bc944c859c686e0b1a0d4bc6884);
+            
+        
+
+        marker_56809537c28c1eef2f2639fa5ff30882.bindPopup(popup_54b382c6bd8f48317830345087fddf40)
+        ;
+
+        
+    
+    
+            marker_56809537c28c1eef2f2639fa5ff30882.bindTooltip(
+                `<div>
+                     RSU Wiradadi Husada Banyumas
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_56809537c28c1eef2f2639fa5ff30882.setIcon(div_icon_0c06aed246b457e2e55232171b5902e0);
+            
+    
+            var marker_ca8932e0c63fd7da56e09e94deb0d627 = L.marker(
+                [-7.412606816079706, 109.07927691937125],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_a206f54dafe8880d1e1883b833ded932 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_5c9049750dafc033b627ac0f05c0f610 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_e4765710faa656c70b1bdb2c089ac7b9 = $(`<div id="html_e4765710faa656c70b1bdb2c089ac7b9" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSUD Ajibarang</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 881</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_5c9049750dafc033b627ac0f05c0f610.setContent(html_e4765710faa656c70b1bdb2c089ac7b9);
+            
+        
+
+        marker_ca8932e0c63fd7da56e09e94deb0d627.bindPopup(popup_5c9049750dafc033b627ac0f05c0f610)
+        ;
+
+        
+    
+    
+            marker_ca8932e0c63fd7da56e09e94deb0d627.bindTooltip(
+                `<div>
+                     RSUD Ajibarang
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_ca8932e0c63fd7da56e09e94deb0d627.setIcon(div_icon_a206f54dafe8880d1e1883b833ded932);
+            
+    
+            var marker_dd7cbf980cb724a5157cd7c40176aa0b = L.marker(
+                [-7.5296745462380645, 109.29232194722104],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_64621af643f4bc60d3cf64fc7f68d386 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_e3475bbd64d0f68839bc9a0a1b8edfd7 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_a867fa718d8df90ab9aa88c4c76c3e6c = $(`<div id="html_a867fa718d8df90ab9aa88c4c76c3e6c" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSUD Banyumas</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 340</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_e3475bbd64d0f68839bc9a0a1b8edfd7.setContent(html_a867fa718d8df90ab9aa88c4c76c3e6c);
+            
+        
+
+        marker_dd7cbf980cb724a5157cd7c40176aa0b.bindPopup(popup_e3475bbd64d0f68839bc9a0a1b8edfd7)
+        ;
+
+        
+    
+    
+            marker_dd7cbf980cb724a5157cd7c40176aa0b.bindTooltip(
+                `<div>
+                     RSUD Banyumas
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_dd7cbf980cb724a5157cd7c40176aa0b.setIcon(div_icon_64621af643f4bc60d3cf64fc7f68d386);
+            
+    
+            var marker_e61c9405c9430aaacc3e43a5fd483765 = L.marker(
+                [-7.437267721387998, 109.26725551838497],
+                {
+}
+            ).addTo(map_c90b9b5c81b1333f017b988b550ffc65);
+        
+    
+            var div_icon_ecc944a3bfebe94c881faa98750f7482 = L.divIcon({
+  "html": "\n    \u003csvg width=\"52\" height=\"67.60000000000001\" viewBox=\"0 0 24 32\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\n      \u003cpath d=\"M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20c0-6.6-5.4-12-12-12z\"\n            fill=\"#4ade80\" stroke=\"#fff\" stroke-width=\"1.5\"/\u003e\n      \u003ccircle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#fff\"/\u003e\n    \u003c/svg\u003e",
+  "iconSize": [52, 67.60000000000001],
+  "iconAnchor": [26.0, 67.60000000000001],
+  "className": "empty",
+});
+        
+    
+        var popup_316c21f360f3b378e8b447db0634e005 = L.popup({
+  "maxWidth": 200,
+});
+
+        
+            
+                var html_87e42226f51a9edb444aa616e9c862fb = $(`<div id="html_87e42226f51a9edb444aa616e9c862fb" style="width: 100.0%; height: 100.0%;">     <div style='font-family: Arial; width: 180px;'>         <h4 style='margin: 0 0 5px 0; color:#4338ca;'>RSUD Prof. Dr. Margono Soekarjo</h4>         <p style='margin: 0;'><b>Total Ulasan:</b> 464</p>         <p style='margin: 0;'><b>Dominan:</b> <span style='color:#4ade80; font-weight:bold;'>Positif</span></p>     </div>     </div>`)[0];
+                popup_316c21f360f3b378e8b447db0634e005.setContent(html_87e42226f51a9edb444aa616e9c862fb);
+            
+        
+
+        marker_e61c9405c9430aaacc3e43a5fd483765.bindPopup(popup_316c21f360f3b378e8b447db0634e005)
+        ;
+
+        
+    
+    
+            marker_e61c9405c9430aaacc3e43a5fd483765.bindTooltip(
+                `<div>
+                     RSUD Prof. Dr. Margono Soekarjo
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                marker_e61c9405c9430aaacc3e43a5fd483765.setIcon(div_icon_ecc944a3bfebe94c881faa98750f7482);
+            
+    
+            map_c90b9b5c81b1333f017b988b550ffc65.fitBounds(
+                [[-7.612364839268938, 109.05927691937126], [-7.369678543755005, 109.31344635092631]],
+                {}
+            );
+        
+</script>
+</html>

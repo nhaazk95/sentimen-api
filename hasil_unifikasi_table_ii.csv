@@ -1,0 +1,6 @@
+Model,Best Params,F1-Macro CV (5x5),Std Dev
+Logistic Regression,{'clf__C': 10},0.8192,0.017
+SVM,"{'clf__C': 10, 'clf__kernel': 'linear'}",0.8189,0.0156
+Random Forest,"{'clf__max_depth': 50, 'clf__n_estimators': 200}",0.7359,0.0234
+Naive Bayes,{'clf__alpha': 0.1},0.7246,0.02
+Complement NB,{'clf__alpha': 1.0},0.6535,0.0152

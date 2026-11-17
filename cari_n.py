@@ -1,22 +1,22 @@
 import pandas as pd
-import joblib
-from preprocessing import full_preprocess, load_slang_dict
 
-pipeline = joblib.load('svm_pipeline.pkl')
-label_encoder = joblib.load('label_encoder.pkl')
-slang_dict = load_slang_dict('slang_dict.json')
+# 1. Load data
+train = pd.read_csv("train_fixed.csv")
+test = pd.read_csv("test2_fixed.csv")
+print(f"Test awal: {len(test)}")
 
-def preprocess(text):
-    return full_preprocess(text, slang_dict)
+# 2. Cari duplikat
+train_texts = set(train['teks'].astype(str).str.lower().str.strip())
+mask_dup = test['text'].astype(str).str.lower().str.strip().isin(train_texts)
 
-df = pd.read_csv("data_gabungan_final.csv")
-df['tanggal_ulasan'] = pd.to_datetime(df['tanggal_ulasan'], errors='coerce').dt.tz_localize(None)
-df = df[df['tanggal_ulasan'] <= '2026-08-31 23:59:59']
+# 3. Buang duplikat
+test_clean = test[~mask_dup].copy()
 
-tinggi = df[df['rating'] >= 4].copy()
-clean_texts = tinggi['teks'].fillna("").apply(preprocess)
-pred_angka = pipeline.predict(clean_texts)
-tinggi['prediksi'] = label_encoder.inverse_transform(pred_angka)
+# 4. Simpan file baru
+test_clean.to_csv("test2_final_no_dup.csv", index=False)
 
-alarm = tinggi[tinggi['prediksi'] == 'Negatif'].copy()
-print(f"Total ulasan rating 4-5 yang diprediksi negatif ([N]): {len(alarm)}")
+# 5. Tampilkan distribusi kelas baru untuk paper
+print("\n=== STATISTIK BARU UNTUK PAPER ===")
+print(f"Test data baru: {len(test_clean)}")
+print("Distribusi label:")
+print(test_clean['label'].value_counts())

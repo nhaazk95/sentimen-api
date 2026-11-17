@@ -1,4 +1,4 @@
-﻿rs_name,rating,text,label_sebenarnya,prediksi_SVM
+﻿rs_name,rating,text,true_label,SVM_prediction
 RS Khusus Mata Purwokerto,5,Lanjutkan,netral,positif
 RS Khusus Mata Purwokerto,5,Jam pelayanan tolong di perbaiki lagi,netral,negatif
 Rumah Sakit Islam Purwokerto,5,Kantin rsipurwokerto enak sesuai dgn harganya..🤭🤭🤭🤭🤭🤭🤭🙈🙈🙈🙈🙈🙈🙈,positif,netral
