@@ -1,19 +1,14 @@
 {
-  "accuracy": 0.9848,
-  "precision_macro": 0.897,
-  "recall_macro": 0.8566,
-  "f1_macro": 0.8751,
+  "accuracy": 0.9921,
+  "precision_macro": 0.9652,
+  "recall_macro": 0.9454,
+  "f1_macro": 0.9551,
   "cv_f1_macro": 0.8322,
   "n_train": 8496,
-  "n_test": 2493,
+  "n_test": 2284,
   "best_params": {
     "clf__C": 10,
-    "clf__kernel": "linear",
-    "clf__class_weight": {
-      "negatif": 3.0,
-      "netral": 3.0,
-      "positif": 1.0
-    }
+    "clf__kernel": "linear"
   },
-  "keterangan": "SVM linear + TF-IDF kata & karakter; metrik dihitung pada data uji (bukan data latih); cv_f1_macro = F1-macro CV 5-lipatan saat tuning"
+  "keterangan": "SVM linear + TF-IDF kata & karakter; metrik dihitung pada data uji (bukan data latih); cv_f1_macro = F1-macro CV 5-lipatan saat tuning; test set sudah difilter [UJI SISTEM] dan duplikat"
 }

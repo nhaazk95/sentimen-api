@@ -16,7 +16,7 @@ warnings.filterwarnings("ignore")
 # KONFIGURASI
 # ============================================================
 TRAIN_FILE = "train_fixed.csv"
-TEST_FILE  = "test2_fixed.csv"
+TEST_FILE  = "test2_final_no_dup.csv"  # <--- Typo tanda kutip sudah diperbaiki
 
 RANDOM = 42
 CV = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM)
@@ -48,7 +48,7 @@ def bersihkan(s):
     s = re.sub(r"\\[rn]|<br>", " ", s)
     s = re.sub(r"http\S+", " ", s)
 
-        # --- TAMBAHAN: Aturan negasi untuk kata sifat negatif ---
+    # --- TAMBAHAN: Aturan negasi untuk kata sifat negatif ---
     s = re.sub(r"\b(?:tidak|ga|gak|nggak|ngga|tdk|tak)\s+(?:kelamaan|lama)\b", " cepat ", s)
     s = re.sub(r"\b(?:tidak|ga|gak|nggak|ngga|tdk|tak)\s+(?:lambat|lelet)\b", " cepat ", s)
     s = re.sub(r"\b(?:tidak|ga|gak|nggak|ngga|tdk|tak)\s+(?:siang)\b", " pagi ", s)
@@ -81,6 +81,7 @@ def bersihkan(s):
 # ============================================================
 # LOAD DATA
 # ============================================================
+print("[INFO] Memuat data...")
 train = pd.read_csv(TRAIN_FILE)
 test  = pd.read_csv(TEST_FILE)
 print(f"[INFO] USE_STEM={USE_STEM}")
@@ -89,20 +90,22 @@ print(f"[INFO] mentah  -> train: {len(train)} | test: {len(test)}")
 # Filter train
 train["y"] = train["label_final"].astype(str).str.lower().str.strip()
 train = train[train["y"].isin(LABELS)]
-if EXCLUDE_LEAK and "ada_di_uji" in train:
+if EXCLUDE_LEAK and "ada_di_uji" in train.columns:
     train = train[~train["ada_di_uji"].astype(str).str.lower().eq("true")]
-if EXCLUDE_UNCERTAIN and "perlu_cek" in train:
+if EXCLUDE_UNCERTAIN and "perlu_cek" in train.columns:
     train = train[train["perlu_cek"].isna()]
 
-# Filter test
+# Filter test (Menyesuaikan dengan kolom CSV kamu)
 test["y"] = test["label"].astype(str).str.lower().str.strip()
 if (~test["y"].isin(LABELS)).any():
     print("ERROR: ada label uji kosong/tidak valid:", test.loc[~test["y"].isin(LABELS), "y"].unique())
     raise SystemExit
-test = test[~test["text"].astype(str).str.contains(r"\[UJI SISTEM\]", regex=True)]
-test_pasti = test["perlu_cek"].isna() if "perlu_cek" in test else pd.Series(True, index=test.index)
 
-# Bersihkan teks
+# Abaikan baris dengan teks [UJI SISTEM] jika ada
+test = test[~test["text"].astype(str).str.contains(r"\[UJI SISTEM\]", regex=True)]
+test_pasti = test["perlu_cek"].isna() if "perlu_cek" in test.columns else pd.Series(True, index=test.index)
+
+# Bersihkan teks (Menggunakan teks mentah dari kolom 'text')
 train["x"] = train["teks"].map(bersihkan)
 test["x"]  = test["text"].map(bersihkan)
 train = train[train["x"] != ""]
@@ -131,7 +134,6 @@ tfidf_union = FeatureUnion([
 # ============================================================
 # MODEL & PARAMETER GRID
 # ============================================================
-# Custom class weight agar model lebih peka terhadap kelas Negatif & Netral
 custom_weights = {'negatif': 3.0, 'netral': 3.0, 'positif': 1.0}
 
 MODELS = {
@@ -175,7 +177,6 @@ for name, cfg in MODELS.items():
     pipe = Pipeline([("tfidf", tfidf_union), ("clf", cfg["clf"])])
 
     t0 = time.time()
-    # n_jobs=1 untuk menghindari error BrokenProcessPool di Windows
     gs = GridSearchCV(pipe, cfg["params"], cv=CV, scoring="f1_macro", n_jobs=1)
     gs.fit(X_train, y_train)
     t_train = time.time() - t0
