@@ -19,6 +19,7 @@ import joblib
 import numpy as np
 from sqlalchemy import (Column, Float, Integer, LargeBinary, MetaData, String, Table,
                         Text, bindparam, create_engine, func, insert, select, update)
+from sqlalchemy.exc import OperationalError
 
 from agent import HospitalTools, TOPIK, topik_dari_teks
 
@@ -107,10 +108,30 @@ def make_engine(url=None):
     for old in ("postgres://", "postgresql://"):
         if url.startswith(old):
             url = "postgresql+psycopg2://" + url[len(old):]
-    return create_engine(url, pool_pre_ping=True)
+            
+    # PERBAIKAN: Tambahkan connect_args untuk SSL dan pool_recycle untuk Neon
+    connect_args = {"sslmode": "require"} if "postgresql" in url else {}
+    
+    return create_engine(
+        url, 
+        pool_pre_ping=True, 
+        pool_recycle=300, 
+        connect_args=connect_args
+    )
 
 
 def init_db(engine):
+    # PERBAIKAN: Tambahkan Retry Logic untuk menangani Neon cold start
+    for i in range(5):
+        try:
+            md.create_all(engine)
+            print("[db] Koneksi database berhasil!", flush=True)
+            return
+        except OperationalError as e:
+            print(f"[db] Database belum siap. Menunggu 3 detik... (Percobaan {i+1}/5)", flush=True)
+            time.sleep(3)
+            
+    # Jika masih gagal, jalankan sekali lagi untuk memunculkan error asli
     md.create_all(engine)
 
 
