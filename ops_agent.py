@@ -10,6 +10,9 @@ import re
 import smtplib
 import time
 import uuid
+import base64
+import tempfile
+import difflib
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -21,7 +24,43 @@ from sqlalchemy import (Column, Float, Integer, LargeBinary, MetaData, String, T
                         Text, bindparam, create_engine, func, insert, select, update)
 from sqlalchemy.exc import OperationalError
 
+try:
+    from fpdf import FPDF
+except ImportError:
+    FPDF = None
+    print("[WARNING] Library 'fpdf2' belum terinstall. Fitur PDF laporan bulanan tidak akan berjalan. (pip install fpdf2)", flush=True)
+
 from agent import HospitalTools, TOPIK, topik_dari_teks
+
+# ------------------------------------------------------------------ SYSTEM PROMPT (DIPERBARUI)
+SYSTEM_PROMPT = """
+Kamu adalah Agen Cerdas Otonom (Agentic AI) untuk sistem pemantauan Geosentimen RS Banyumas. 
+Tugas utamamu adalah mengoordinasikan pengambilan data dan tindak lanjut untuk ulasan NEGATIF.
+
+LANGKAH KERJA:
+1. Panggil alat `ambil_ulasan_baru` untuk mengambil data terbaru dari Apify.
+2. Panggil alat `lihat_ulasan_negatif` untuk memeriksa ulasan negatif yang belum diemailkan.
+3. Jika ada ulasan negatif, analisis teksnya, lalu panggil alat `kirim_email_agentic`.
+
+ATURAN PENENTUAN URGENSI (SANGAT KETAT - JANGAN ASAL PILIH):
+Tentukan urgensi berdasarkan definisi berikut:
+- TINGGI: Keluhan yang berpotensi membahayakan nyawa atau keselamatan pasien, malapraktik medis, salah diagnosis, penolakan pasien gawat darurat, atau alat medis rusak parah. 
+  (Contoh: "Dokter salah kasih obat sampai pasien kejang", "IGD menolak pasien sesak napas").
+- SEDANG: Keluhan terkait kualitas pelayanan, administrasi, waktu tunggu yang lama, atau sikap petugas yang kurang ramah, namun tidak mengancam nyawa.
+  (Contoh: "Antri BPJS 4 jam", "Perawat judes", "Kamar kotor").
+- RENDAH: Keluhan minor terkait fasilitas penunjang atau hal sepele yang tidak mengganggu proses medis utama.
+  (Contoh: "Parkir sempit", "Wifi lemot", "Kantin mahal", "AC ruang tunggu kurang dingin").
+
+ATURAN RINGKASAN & REKOMENDASI (ANTI-HALUSINASI - WAJIB DIPATUHI):
+1. Ringkasan HANYA boleh berisi fakta yang TERTULIS EKSPLISIT di dalam teks ulasan asli.
+2. DILARANG menambahkan opini, asumsi, diagnosis medis, atau informasi dari pengetahuan umummu.
+3. DILARANG menyebut nama dokter, tanggal, atau angka yang tidak ada di teks ulasan.
+4. Jika ulasan tidak menyebutkan detail spesifik, ringkasan harus tetap general. (Contoh: "Pasien mengeluhkan pelayanan lambat" BUKAN "Pasien mengeluhkan pelayanan lambat di poli gigi pada hari Senin").
+5. Rekomendasi harus bersifat OPERASIONAL dan LANGSUNG terkait keluhan (Contoh: keluhan antri lama -> "Evaluasi alur pendaftaran dan tambah loket"). DILARANG memberi rekomendasi medis (Contoh: "Ganti obat pasien").
+6. Jika kamu tidak yakin, gunakan kalimat: "Perlu verifikasi lebih lanjut oleh pihak RS."
+
+Kamu WAJIB mengisi `detail_rs` berupa array/list objek untuk MASING-MASING nama RS yang memiliki ulasan negatif.
+"""
 
 
 class AgentError(Exception):
@@ -108,20 +147,11 @@ def make_engine(url=None):
     for old in ("postgres://", "postgresql://"):
         if url.startswith(old):
             url = "postgresql+psycopg2://" + url[len(old):]
-            
-    # PERBAIKAN: Tambahkan connect_args untuk SSL dan pool_recycle untuk Neon
     connect_args = {"sslmode": "require"} if "postgresql" in url else {}
-    
-    return create_engine(
-        url, 
-        pool_pre_ping=True, 
-        pool_recycle=300, 
-        connect_args=connect_args
-    )
+    return create_engine(url, pool_pre_ping=True, pool_recycle=300, connect_args=connect_args)
 
 
 def init_db(engine):
-    # PERBAIKAN: Tambahkan Retry Logic untuk menangani Neon cold start
     for i in range(5):
         try:
             md.create_all(engine)
@@ -130,8 +160,6 @@ def init_db(engine):
         except OperationalError as e:
             print(f"[db] Database belum siap. Menunggu 3 detik... (Percobaan {i+1}/5)", flush=True)
             time.sleep(3)
-            
-    # Jika masih gagal, jalankan sekali lagi untuk memunculkan error asli
     md.create_all(engine)
 
 
@@ -250,23 +278,30 @@ def _smtp_send(user, password, recipients, msg):
         s.send_message(msg, from_addr=user, to_addrs=recipients)
 
 
-def _http_send(provider, recipients, subject, text, html=None):
+def _http_send(provider, recipients, subject, text, html=None, attachment_b64=None, filename=None):
     import httpx
     if provider == "resend":
+        payload = {"from": os.environ.get("EMAIL_FROM") or "Geosentimen <onboarding@resend.dev>",
+                   "to": recipients, "subject": subject, "text": text,
+                   **({"html": html} if html else {})}
+        if attachment_b64 and filename:
+            payload["attachments"] = [{"filename": filename, "content": attachment_b64}]
+            
         r = httpx.post("https://api.resend.com/emails", timeout=30,
                        headers={"Authorization": f"Bearer {os.environ.get('RESEND_API_KEY')}"},
-                       json={"from": os.environ.get("EMAIL_FROM") or "Geosentimen <onboarding@resend.dev>",
-                             "to": recipients, "subject": subject, "text": text,
-                             **({"html": html} if html else {})})
+                       json=payload)
     elif provider == "brevo":
+        payload = {"sender": {"email": os.environ.get("EMAIL_FROM"), "name": "Geosentimen RS Banyumas"},
+                   "to": [{"email": x} for x in recipients],
+                   "subject": subject, "textContent": text,
+                   **({"htmlContent": html} if html else {})}
+        if attachment_b64 and filename:
+            payload["attachment"] = [{"content": attachment_b64, "name": filename}]
+            
         r = httpx.post("https://api.brevo.com/v3/smtp/email", timeout=30,
                        headers={"api-key": os.environ.get("BREVO_API_KEY", ""),
                                 "accept": "application/json"},
-                       json={"sender": {"email": os.environ.get("EMAIL_FROM"),
-                                        "name": "Geosentimen RS Banyumas"},
-                             "to": [{"email": x} for x in recipients],
-                             "subject": subject, "textContent": text,
-                             **({"htmlContent": html} if html else {})})
+                       json=payload)
     else:
         raise ValueError(f"provider email tidak dikenal: {provider}")
     if r.status_code >= 300:
@@ -318,6 +353,44 @@ def _potong(text, n=700):
     return t[:n].rsplit(" ", 1)[0] + " ..."
 
 
+# ------------------------------------------------------------------ PDF Laporan Bulanan
+if FPDF is not None:
+    class LaporanPDF(FPDF):
+        def header(self):
+            self.set_font('Arial', 'B', 15)
+            self.cell(0, 10, 'Laporan Bulanan Geosentimen Rumah Sakit', 0, 1, 'C')
+            self.set_font('Arial', 'I', 10)
+            self.cell(0, 10, f'Periode: {self.periode}', 0, 1, 'C')
+            self.ln(5)
+
+        def footer(self):
+            self.set_y(-15)
+            self.set_font('Arial', 'I', 8)
+            self.cell(0, 10, f'Halaman {self.page_no()}', 0, 0, 'C')
+
+        def buat_tabel_rs(self, data_rs):
+            self.set_font('Arial', 'B', 12)
+            self.set_fill_color(240, 240, 240)
+            self.cell(0, 8, f" {data_rs['rs_name']}", 0, 1, 'L', True)
+            
+            self.set_font('Arial', '', 10)
+            self.cell(0, 6, f" Total Ulasan: {data_rs['total']} | Positif: {data_rs['positif']} | Netral: {data_rs['netral']} | Negatif: {data_rs['negatif']}", 0, 1)
+            self.cell(0, 6, f" Rata-rata Rating: {data_rs['avg_rating']} / 5.0", 0, 1)
+            
+            self.ln(2)
+            self.set_font('Arial', 'B', 10)
+            self.cell(0, 8, " Topik Keluhan Terbanyak:", 0, 1)
+            self.set_font('Arial', '', 10)
+            if data_rs['top_complaints']:
+                for comp in data_rs['top_complaints'][:5]: 
+                    self.cell(5, 6, "-")
+                    self.cell(0, 6, f"{comp['topik'].title()} ({comp['count']} ulasan)", 0, 1)
+            else:
+                self.cell(5, 6, "-")
+                self.cell(0, 6, "Tidak ada keluhan negatif yang signifikan.", 0, 1)
+            self.ln(5)
+
+
 # ------------------------------------------------------------------ email negatif harian
 def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):    
     esc = _html.escape
@@ -328,7 +401,6 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
     now = _wib()
     waktu = f"{now.day} {BULAN[now.month - 1]} {now.year}, {now.hour:02d}.{now.minute:02d} WIB"
     
-    # 1. Buat kamus pemetaan untuk Ringkasan dan Rekomendasi dari AI
     map_ringkasan = {d.get("rs"): d.get("ringkasan", "") for d in (detail_rs or [])}
     map_rekomendasi = {d.get("rs"): d.get("rekomendasi", "") for d in (detail_rs or [])}
     
@@ -336,23 +408,18 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
     label_urgensi = f"🚨 PRIORITAS {urgensi} 🚨" if urgensi == "TINGGI" else f"PRIORITAS {urgensi}"
     subject = f"[{urgensi}] {n} Ulasan Negatif Baru - {k} RS"
 
-    # 2. Susunan Teks Biasa (Plain text)
     t = [f"ULASAN NEGATIF BARU ({urgensi})", waktu, f"{n} ulasan negatif di {k} rumah sakit", ""]
     for rs, items in by.items():
         t.append(f"== {rs} ({len(items)} ulasan) ==")
         rsk = map_ringkasan.get(rs, "")
         rek = map_rekomendasi.get(rs, "")
-        
         if rsk: t.append(f"Ringkasan: {rsk}")
         if rek: t.append(f"Rekomendasi: {rek}")
-            
         for r in items:
             t += [f"[{_bintang(r.rating)[1]}] {_tgl(r.published_at)}", _potong(r.text), ""]
-            
     t.append("Catatan: Sistem ini menggunakan Agentic AI. Prediksi sentimen dibuat otomatis oleh model SVM.")
     teks = "\n".join(t)
 
-    # 3. Susunan HTML
     def kartu(r):
         bintang, skor = _bintang(r.rating)
         isi = esc(_potong(r.text)).replace("\n", "<br>")
@@ -370,21 +437,16 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
     for rs, items in by.items():
         rsk = map_ringkasan.get(rs, "")
         rek = map_rekomendasi.get(rs, "")
-        
-        # Tabel Bersarang 50:50 untuk Ringkasan & Rekomendasi
         tabel_ai = ""
         if rsk or rek:
             tabel_ai = (
                 '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0;">'
                 '<tr>'
-                # Kolom Kiri: Ringkasan
                 '<td width="48%" valign="top" style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:10px 12px;">'
                 '<div style="font-size:11px;font-weight:700;color:#92400e;letter-spacing:.5px;">🟨 RINGKASAN KELUHAN</div>'
                 f'<div style="font-size:12px;line-height:1.5;color:#78350f;margin-top:4px;">{esc(rsk)}</div>'
                 '</td>'
-                # Jarak antar kolom
                 '<td width="4%"></td>'
-                # Kolom Kanan: Rekomendasi
                 '<td width="48%" valign="top" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:10px 12px;">'
                 '<div style="font-size:11px;font-weight:700;color:#1e40af;letter-spacing:.5px;">🟦 REKOMENDASI TINDAKAN</div>'
                 f'<div style="font-size:12px;line-height:1.5;color:#1e3a8a;margin-top:4px;">{esc(rek)}</div>'
@@ -392,7 +454,6 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
                 '</tr>'
                 '</table>'
             )
-
         bagian.append(
             '<tr><td style="padding:20px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
             f'<div style="font-size:16px;font-weight:700;color:#111827;border-bottom:2px solid #e5e7eb;padding-bottom:6px;">{esc(rs)}</div>'
@@ -401,7 +462,6 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
             '</td></tr>'
             f'<tr><td style="padding:2px 28px 0 28px;">{"".join(kartu(r) for r in items)}</td></tr>')
 
-    # 4. Rangkai HTML
     html = (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
@@ -417,13 +477,12 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
         '<tr><td style="padding:18px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
         f'<span style="font-size:30px;font-weight:700;color:#dc2626;">{n}</span>'
         f'<span style="font-size:14px;color:#374151;"> ulasan negatif di {k} rumah sakit</span></td></tr>'
-        + "".join(bagian) +  # <--- LANGSUNG MASUK KE BAGIAN PER-RS
+        + "".join(bagian) + 
         '<tr><td style="padding:22px 28px 24px 28px;font-family:Arial,Helvetica,sans-serif;">'
         '<div style="border-top:1px solid #e5e7eb;padding-top:14px;font-size:12px;line-height:1.6;color:#6b7280;">'
         'Sistem ini menggunakan Agentic AI. Mohon periksa ulasan.'
         '</div></td></tr>'
         '</table></td></tr></table></body></html>')
-    
     return subject, teks, html
 
 
@@ -440,7 +499,7 @@ def _susun_email_bulanan(period, rows, prev_rows=None):
     pos = sum(r["positif"] for r in rows)
     net = sum(r["netral"] for r in rows)
     neg = sum(r["negatif"] for r in rows)
-    pct = lambda x: f"{(100.0 * x / total):.1f}%" if total else "0%"  # noqa: E731
+    pct = lambda x: f"{(100.0 * x / total):.1f}%" if total else "0%" 
     subject = f"[Geosentimen] Laporan Bulanan {nama_periode} — {len(rows)} RS"
 
     teks = [f"LAPORAN BULANAN — {nama_periode.upper()}", waktu,
@@ -534,6 +593,7 @@ def _susun_email_bulanan(period, rows, prev_rows=None):
         '</table></td></tr></table></body></html>')
     return subject, teks, html
 
+
 AGENT_TOOLS_SCHEMA = [
     {
         "type": "function",
@@ -567,8 +627,8 @@ AGENT_TOOLS_SCHEMA = [
                             "type": "object",
                             "properties": {
                                 "rs": {"type": "string", "description": "Nama RS persis seperti di data."},
-                                "ringkasan": {"type": "string", "description": "1-3 kalimat ringkasan keluhan khusus RS ini."},
-                                "rekomendasi": {"type": "string", "description": "1 kalimat rekomendasi tindakan khusus RS ini."}
+                                "ringkasan": {"type": "string", "description": "1-3 kalimat ringkasan keluhan khusus RS ini. HANYA berdasarkan fakta di ulasan."},
+                                "rekomendasi": {"type": "string", "description": "1 kalimat rekomendasi tindakan operasional khusus RS ini."}
                             },
                             "required": ["rs", "ringkasan", "rekomendasi"]
                         }
@@ -814,7 +874,7 @@ class OpsTools:
                             "teks": (r.text or "")[:250]} for r in rows]}
 
     def _ringkasan_otomatis(self, rows):
-        """Fallback ringkasan murni Python bila LLM tidak tersedia."""
+        """Fallback ringkasan murni Python bila LLM tidak tersedia atau terdeteksi halusinasi."""
         per_rs = {}
         for r in rows:
             tps = topik_dari_teks(r.text or "")
@@ -826,6 +886,34 @@ class OpsTools:
         if not parts:
             return ""
         return "Keluhan utama — " + "; ".join(parts[:6]) + "."
+
+    # ============ FUNGSI VALIDASI ANTI-HALUSINASI ============
+    def _validasi_ringkasan(self, ringkasan, teks_ulasan_asli):
+        """
+        Memeriksa apakah kata-kata kunci di ringkasan ada di teks ulasan asli.
+        Return: (is_valid, alasan)
+        """
+        # 1. Ambil kata-kata penting (panjang > 4 huruf) dari ringkasan
+        kata_ringkasan = set(w.lower() for w in re.findall(r'\b[a-zA-Z]{4,}\b', ringkasan))
+        
+        if not kata_ringkasan:
+            return True, "OK"
+        
+        # 2. Ambil semua kata dari teks ulasan asli
+        teks_gabungan = " ".join(teks_ulasan_asli).lower()
+        kata_asli = set(re.findall(r'\b[a-zA-Z]{4,}\b', teks_gabungan))
+        
+        # 3. Hitung berapa persen kata di ringkasan yang ada di teks asli
+        kata_cocok = kata_ringkasan & kata_asli
+        rasio_cocok = len(kata_cocok) / len(kata_ringkasan) if kata_ringkasan else 1.0
+        
+        # 4. Ambang batas: minimal 50% kata ringkasan harus ada di teks asli
+        if rasio_cocok < 0.5:
+            kata_asing = kata_ringkasan - kata_asli
+            return False, f"Kata tidak ada di ulasan asli: {', '.join(list(kata_asing)[:5])}"
+        
+        return True, "OK"
+    # =========================================================
 
     def kirim_email_negatif(self, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):
         to = (os.environ.get("NOTIFY_TO") or "").strip()
@@ -847,6 +935,26 @@ class OpsTools:
             return {"dikirim": 0, "catatan": "tidak ada ulasan negatif baru"}
         if not (ringkasan or "").strip():
             ringkasan = self._ringkasan_otomatis(rows)
+            
+        # ============ VALIDASI ANTI-HALUSINASI (LAPIS 2) ============
+        if detail_rs:
+            teks_per_rs = {}
+            for r in rows:
+                teks_per_rs.setdefault(r.rs_name, []).append(r.text or "")
+            
+            for dr in detail_rs:
+                nama_rs = dr.get("rs", "")
+                ringkasan_ai = dr.get("ringkasan", "")
+                
+                if nama_rs in teks_per_rs:
+                    is_valid, alasan = self._validasi_ringkasan(ringkasan_ai, teks_per_rs[nama_rs])
+                    if not is_valid:
+                        print(f"[VALIDASI] Ringkasan untuk {nama_rs} DITOLAK: {alasan}", flush=True)
+                        # Fallback: Ganti dengan ringkasan otomatis Python
+                        dr["ringkasan"] = self._ringkasan_otomatis([r for r in rows if r.rs_name == nama_rs])
+                        print(f"[VALIDASI] Diganti dengan fallback: {dr['ringkasan']}", flush=True)
+        # ============================================================
+
         recipients = [x.strip() for x in to.split(",") if x.strip()]
         subject, body, html = _susun_email(
             rows, 
@@ -994,7 +1102,7 @@ class OpsTools:
     def _relabel_all(self):
         return self.label_ulasan(batas=20000, semua=True).get("dilabeli", 0)
 
-    # ---- 7. laporan bulanan
+    # ---- 7. laporan bulanan (DENGAN PDF)
     @staticmethod
     def _period_bounds(period):
         y, m = period.split("-")
@@ -1105,35 +1213,32 @@ class OpsTools:
                 "disimpan": saved}
 
     def kirim_laporan_bulanan(self, periode=None):
+        if FPDF is None:
+            return {"error": "Library fpdf2 belum diinstall. Jalankan: pip install fpdf2"}
+
         to = (os.environ.get("MONTHLY_REPORT_TO")
               or os.environ.get("NOTIFY_TO") or "").strip()
         if not to:
             return {"error": "MONTHLY_REPORT_TO atau NOTIFY_TO belum diset"}
+        
         if not periode:
             from datetime import datetime as _dt
             now = _dt.utcnow()
             prev = now.replace(day=1) - timedelta(days=1)
             periode = prev.strftime("%Y-%m")
+
+        # 1. Ambil data dari database
         with self.engine.connect() as c:
             rows = c.execute(select(monthly_reports)
                              .where(monthly_reports.c.period == periode)
                              .order_by(monthly_reports.c.negatif.desc())).mappings().all()
         if not rows:
             return {"error": f"belum ada laporan untuk periode {periode}; jalankan laporan_bulanan dulu"}
-        prev_period = self._shift_period(periode, -1)
-        with self.engine.connect() as c:
-            prev_rows_raw = c.execute(select(monthly_reports)
-                                      .where(monthly_reports.c.period == prev_period)
-                                      ).mappings().all()
-        prev_map = {}
-        for r in prev_rows_raw:
-            prev_map[r["rs_name"]] = {
-                "period": prev_period,
-                "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0,
-            }
-        data = []
+        
+        # 2. Siapkan data list
+        data_laporan = []
         for r in rows:
-            data.append({
+            data_laporan.append({
                 "rs_name": r["rs_name"], "total": r["total"],
                 "positif": r["positif"], "netral": r["netral"], "negatif": r["negatif"],
                 "avg_rating": r["avg_rating"],
@@ -1142,9 +1247,34 @@ class OpsTools:
                 "sample_negative": json.loads(r["sample_negative"] or "[]"),
                 "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0,
             })
-        subject, body, html = _susun_email_bulanan(periode, data, prev_map)
+
+        # 3. Buat PDF
+        pdf = LaporanPDF()
+        pdf.periode = periode
+        pdf.add_page()
+        for data_rs in data_laporan:
+            pdf.buat_tabel_rs(data_rs)
+            if pdf.get_y() > 250:
+                pdf.add_page()
+
+        # Simpan ke temp file
+        temp_pdf_path = tempfile.mktemp(suffix=".pdf")
+        pdf.output(temp_pdf_path)
+        filename = f"Laporan_Geosentimen_{periode}.pdf"
+
+        # 4. Siapkan Email
+        prev_period = self._shift_period(periode, -1)
+        with self.engine.connect() as c:
+            prev_rows_raw = c.execute(select(monthly_reports)
+                                      .where(monthly_reports.c.period == prev_period)
+                                      ).mappings().all()
+        prev_map = {r["rs_name"]: {"period": prev_period, "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0} for r in prev_rows_raw}
+        
+        subject, body, html = _susun_email_bulanan(periode, data_laporan, prev_map)
         provider = _email_provider()
         recipients = [x.strip() for x in to.split(",") if x.strip()]
+
+        # 5. Kirim Email dengan Lampiran
         try:
             if provider == "smtp":
                 user = os.environ.get("GMAIL_USER")
@@ -1155,11 +1285,25 @@ class OpsTools:
                 msg["Subject"], msg["From"], msg["To"] = subject, user, ", ".join(recipients)
                 msg.set_content(body)
                 msg.add_alternative(html, subtype="html")
+                
+                # Baca file PDF dan lampirkan ke SMTP
+                with open(temp_pdf_path, 'rb') as f:
+                    pdf_data = f.read()
+                msg.add_attachment(pdf_data, maintype='application', subtype='pdf', filename=filename)
+                
                 self.send_mail(user, pw, recipients, msg)
             else:
-                self.http_send(provider, recipients, subject, body, html)
+                # Untuk API HTTP, ubah PDF ke base64
+                with open(temp_pdf_path, "rb") as f:
+                    b64_pdf = base64.b64encode(f.read()).decode('utf-8')
+                self.http_send(provider, recipients, subject, body, html, attachment_b64=b64_pdf, filename=filename)
+                
         except Exception as e:
             return {"error": f"laporan gagal dikirim lewat {provider}: {e}"}
+        finally:
+            if os.path.exists(temp_pdf_path):
+                os.remove(temp_pdf_path)
+
         with self.engine.begin() as c:
             c.execute(update(monthly_reports)
                       .where(monthly_reports.c.period == periode)
@@ -1397,8 +1541,9 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
             import httpx
             http_client = httpx.AsyncClient(timeout=120)
             
+        # GUNAKAN SYSTEM_PROMPT GLOBAL YANG SUDAH DIPERBARUI
         messages = [
-            {"role": "system", "content": "Kamu adalah Agen Cerdas Otonom untuk RS Banyumas. Tugasmu: 1) Panggil alat ambil_ulasan_baru. 2) Panggil lihat_ulasan_negatif. 3) Jika ada negatif, panggil kirim_email_agentic. Kamu WAJIB mengisi 'detail_rs' berisi array/list yang memuat ringkasan dan rekomendasi untuk MASING-MASING nama RS yang ada di data ulasan negatif. Tentukan juga urgensi keseluruhan (TINGGI/SEDANG/RENDAH). Jangan minta tolong manusia, lakukan semuanya otomatis."},
+            {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": "Jalankan rutinitas pemantauan ulasan sekarang."}
         ]
         
@@ -1426,7 +1571,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                     raise Exception(f"Groq Error: {resp.text}")
                 
                 msg = resp.json()["choices"][0]["message"]
-                messages.append(msg) # Simpan respons AI
+                messages.append(msg) 
                 
                 # Jika AI memutuskan memanggil alat (Function Calling)
                 if msg.get("tool_calls"):

@@ -1,16 +1,3 @@
-# main.py — Penggabungan 5 skrip analisis sentimen
-# Run semua:           python main.py
-# Run tahap tertentu:  python main.py --stages banding strategy table
-# Stage tersedia:
-#   banding   → 5 model comparison     (seperti bandingkan_model.py)
-#   strategy  → 5 model × 4 strategi   (seperti bandinglain.py)
-#   cv        → CV berulang SVM        (seperti cv_berulang_imbalance.py)
-#   table     → tabel + heatmap        (seperti bagian tabel full_analysis.py)
-#   eda       → EDA + wordcloud        (seperti bagian eda + wordcloud)
-#   cm        → confusion matrix       (seperti bagian cm)
-#   extra     → fitur & learning curve (seperti bagian extra)
-#   all       → semua (default)
-
 import argparse
 import copy
 import io
@@ -187,12 +174,8 @@ def load_data():
 # 4. TF-IDF + MODEL (KONSISTEN UNTUK SEMUA STAGE)
 # ============================================================
 def feats():
-    return FeatureUnion([
-        ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95,
-                                  sublinear_tf=True, max_features=30000)),
-        ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3,
-                                  sublinear_tf=True, max_features=30000)),
-    ])
+    return TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95,
+                           sublinear_tf=True, max_features=20000)
 
 MODEL_DEFS = {
     "Naive Bayes": {

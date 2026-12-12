@@ -1,5 +1,3 @@
-"""main.py — API FastAPI Geosentimen RS Banyumas.
-"""
 import asyncio
 import hmac
 import json
@@ -23,7 +21,7 @@ from sqlalchemy import select
 from model_baru import bersihkan, muat_model_baru
 from ops_agent import (OpsTools, make_engine, init_db, load_active_model,
                        export_reviews, run_agentic_routine, ops_running, agent_runs,
-                       last_run_info, _susun_email,
+                       last_run_info, _susun_email, SYSTEM_PROMPT,  
                        reviews as REVIEWS_TBL, rs_info)
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -384,7 +382,10 @@ def test_email_dummy(x_agent_token: str = Header(default=None)):
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
     payload = {
         "model": GROQ_MODEL, 
-        "messages": [{"role": "system", "content": "Kamu analis mutu RS."}, {"role": "user", "content": prompt}], 
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},  # <-- GUNAKAN PROMPT KETAT DARI OPS_AGENT
+            {"role": "user", "content": prompt}
+        ], 
         "response_format": {"type": "json_object"},
         "temperature": 0.2
     }

@@ -1,0 +1,46 @@
+Model,True label,Predicted,Count
+SVM,Negative,Negative,154
+SVM,Negative,Neutral,0
+SVM,Negative,Positive,9
+SVM,Neutral,Negative,1
+SVM,Neutral,Neutral,19
+SVM,Neutral,Positive,11
+SVM,Positive,Negative,7
+SVM,Positive,Neutral,8
+SVM,Positive,Positive,2075
+Logistic Regression,Negative,Negative,153
+Logistic Regression,Negative,Neutral,0
+Logistic Regression,Negative,Positive,10
+Logistic Regression,Neutral,Negative,1
+Logistic Regression,Neutral,Neutral,14
+Logistic Regression,Neutral,Positive,16
+Logistic Regression,Positive,Negative,4
+Logistic Regression,Positive,Neutral,3
+Logistic Regression,Positive,Positive,2083
+Random Forest,Negative,Negative,136
+Random Forest,Negative,Neutral,0
+Random Forest,Negative,Positive,27
+Random Forest,Neutral,Negative,1
+Random Forest,Neutral,Neutral,4
+Random Forest,Neutral,Positive,26
+Random Forest,Positive,Negative,12
+Random Forest,Positive,Neutral,1
+Random Forest,Positive,Positive,2077
+Naive Bayes,Negative,Negative,160
+Naive Bayes,Negative,Neutral,0
+Naive Bayes,Negative,Positive,3
+Naive Bayes,Neutral,Negative,3
+Naive Bayes,Neutral,Neutral,5
+Naive Bayes,Neutral,Positive,23
+Naive Bayes,Positive,Negative,44
+Naive Bayes,Positive,Neutral,7
+Naive Bayes,Positive,Positive,2039
+Complement NB,Negative,Negative,161
+Complement NB,Negative,Neutral,0
+Complement NB,Negative,Positive,2
+Complement NB,Neutral,Negative,4
+Complement NB,Neutral,Neutral,1
+Complement NB,Neutral,Positive,26
+Complement NB,Positive,Negative,45
+Complement NB,Positive,Neutral,3
+Complement NB,Positive,Positive,2042
