@@ -13,3 +13,4 @@
    sqlalchemy>=2.0
    psycopg2-binary
    apify-client
+   fpdf2==2.7.9
