@@ -1,6 +1,6 @@
 Model,Tanpa penanganan,Class weight,Undersampling,Oversampling,Best
-SVM,0.8929,0.8929,0.9643,0.8214,Undersampling
-Logistic Regression,0.7143,0.7143,0.9643,0.9286,Undersampling
-Random Forest,0.25,0.25,0.9643,0.7857,Undersampling
-Naive Bayes,0.25,0.6786,0.6429,0.6429,Class weight
-Complement NB,0.0714,0.0714,0.6786,0.6071,Undersampling
+SVM,0.8125,0.875,0.9375,0.875,Undersampling
+Logistic Regression,0.75,0.875,1.0,0.9375,Undersampling
+Random Forest,0.3125,0.375,0.6875,0.4375,Undersampling
+Naive Bayes,0.3125,0.5625,0.6875,0.5625,Undersampling
+Complement NB,0.25,0.25,0.5625,0.5625,Undersampling

@@ -19,26 +19,27 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from model_baru import bersihkan, muat_model_baru
+# ── TAMBAHAN: import run_agentic_monthly_routine ──
 from ops_agent import (OpsTools, make_engine, init_db, load_active_model,
-                       export_reviews, run_agentic_routine, ops_running, agent_runs,
-                       last_run_info, _susun_email, SYSTEM_PROMPT,  
+                       export_reviews, run_agentic_routine,
+                       run_agentic_monthly_routine,          # ← BARU
+                       ops_running, agent_runs,
+                       last_run_info, _susun_email, SYSTEM_PROMPT,
                        reviews as REVIEWS_TBL, rs_info)
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 
-# Pastikan nama model ini yang dipakai (karena llama-3.3-70b-versatile sudah dimatikan Groq)
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
 def _ops_payload():
     base = {"model": GROQ_MODEL, "temperature": 0.2, "max_tokens": 1500}
-    # Reasoning effort untuk model OpenAI GPT-OSS di Groq
     effort = os.environ.get("OPS_REASONING_EFFORT", "low")
     if effort:
         base["reasoning_effort"] = effort
     return base
 
-# 1. Inisialisasi Model & Metrics (menggunakan adapter model baru)
+# 1. Inisialisasi Model & Metrics
 pipeline, label_encoder, _metrics = muat_model_baru("model_terbaik1.pkl", "metrics.json")
 
 ENGINE = make_engine()
@@ -55,7 +56,6 @@ RECALL_MACRO = _metrics.get('recall_macro', 0)
 F1_MACRO = _metrics.get('f1_macro', 0)
 CV_F1_MACRO = _metrics.get('cv_f1_macro', 0)
 
-# 2. Fungsi preprocess diarahkan ke bersihkan()
 def preprocess(text):
     return bersihkan(text)
 
@@ -218,7 +218,7 @@ def _load_rs_data(path):
     c_addr = _find_col(df, "Lokasi Tempat", "Alamat", "Lokasi")
     c_lat = _find_col(df, "Latitude", "Lat")
     c_lon = _find_col(df, "Longitude", "Lng", "Lon", "Long")
-    
+
     agg = defaultdict(lambda: {"n": 0, "rat": [], "addr": Counter(), "lat": [], "lon": []})
     for _, r in df.iterrows():
         nama = str(r[c_nama]).strip() if pd.notna(r[c_nama]) else ""
@@ -297,12 +297,11 @@ def _need_token(tok):
 async def _run_dan_muat_ulang():
     print("[BACKGROUND] Memulai rutinitas agentic...", flush=True)
     try:
-        # Panggil versi Agentic penuh
         await run_agentic_routine(OPS, GROQ_URL, GROQ_API_KEY)
         print("[BACKGROUND] Rutinitas agentic selesai.", flush=True)
     except Exception as e:
         print(f"[BACKGROUND ERROR] Gagal menjalankan agentic: {e}", flush=True)
-        
+
     try:
         await asyncio.to_thread(reload_rs_info)
     except Exception as e:
@@ -350,24 +349,22 @@ def rs_terdekat(daerah: str = "", lat: Optional[float] = None,
                    "jumlah_ulasan": h["n"]} for d, h in ranked],
     }
 
+
 @app.post("/agent/test-email-dummy")
 def test_email_dummy(x_agent_token: str = Header(default=None)):
     _need_token(x_agent_token)
-    
-    # 1. Paksa labeli ulasan dummy (jika ada yang belum berlabel)
+
     print("[DEBUG] Melakukan pelabelan SVM...", flush=True)
     OPS.label_ulasan(batas=100)
-    
-    # 2. Ambil ulasan negatif yang belum dikirim
+
     rows = OPS._pending_negative(50)
     if not rows:
         return {"status": "gagal", "pesan": "Tidak ada ulasan negatif di database. Masukkan data dummy dulu."}
-        
-    # 3. Susun prompt untuk Groq
+
     print("[DEBUG] Memanggil Groq secara sinkron...", flush=True)
     import httpx
     import json
-    
+
     items = [{"rs": r.rs_name, "rating": r.rating, "teks": (r.text or "")[:400]} for r in rows]
     prompt = (
         "Berikut ulasan negatif baru dari beberapa rumah sakit (JSON). Lakukan tiga tugas:\n"
@@ -378,49 +375,39 @@ def test_email_dummy(x_agent_token: str = Header(default=None)):
         '{"urgensi": "TINGGI", "rekomendasi": "...", "detail_rs": [{"rs": "Nama RS", "ringkasan": "..."}]}\n\n'
         f"Data ulasan:\n{json.dumps(items, ensure_ascii=False)}"
     )
-    
+
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
     payload = {
-        "model": GROQ_MODEL, 
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},  # <-- GUNAKAN PROMPT KETAT DARI OPS_AGENT
-            {"role": "user", "content": prompt}
-        ], 
+        "model": GROQ_MODEL,
+        "messages": [{"role": "system", "content": "Kamu analis mutu RS."}, {"role": "user", "content": prompt}],
         "response_format": {"type": "json_object"},
         "temperature": 0.2
     }
-    
+
     try:
-        # Memanggil API Groq secara langsung (sinkron)
         resp = httpx.post(GROQ_URL, headers=headers, json=payload, timeout=60)
-        
-        # Jika Groq error (misal API Key salah atau limit)
         if resp.status_code != 200:
             print(f"[DEBUG] Groq Error: {resp.text}", flush=True)
             return {"status": "error_groq", "detail": resp.text}
-            
-                # --- PERBAIKAN: Menangani jika Groq mengembalikan List ---
+
         raw_content = resp.json()["choices"][0]["message"]["content"]
         data = json.loads(raw_content)
-        
-        # Jika Groq mengembalikan list (array), ambil elemen pertamanya
         if isinstance(data, list):
             data = data[0]
-            
         print(f"[DEBUG] Sukses dari Groq: {data}", flush=True)
 
-        # 4. Kirim email menggunakan hasil dari Groq
         res = OPS.kirim_email_negatif(
-            ringkasan="", # Dikosongkan karena sudah pakai per RS
-            urgensi=data.get("urgensi", "RENDAH"), 
+            ringkasan="",
+            urgensi=data.get("urgensi", "RENDAH"),
             rekomendasi=data.get("rekomendasi", ""),
             detail_rs=data.get("detail_rs", [])
         )
         return {"status": "selesai", "hasil_email": res, "ai_response": data}
-    
+
     except Exception as e:
         print(f"[DEBUG] Exception: {str(e)}", flush=True)
         return {"status": "error_exception", "detail": str(e)}
+
 
 # ============================================================
 # Ops agent
@@ -442,9 +429,9 @@ async def agent_run(background: BackgroundTasks, x_agent_token: str = Header(def
         raise HTTPException(status_code=500, detail="GROQ_API_KEY belum diset di server")
     if ops_running():
         raise HTTPException(status_code=409, detail="agen sedang berjalan")
-    # Panggil tanpa argumen
     background.add_task(_run_dan_muat_ulang)
     return {"status": "dimulai"}
+
 
 @app.get("/agent/status")
 def agent_status(x_agent_token: str = Header(default=None)):
@@ -478,10 +465,13 @@ def agent_retrain(background: BackgroundTasks,
     return {"status": "dimulai"}
 
 
-def _laporan_bulanan_job(periode=None):
+# ── TAMBAHAN: LAPORAN BULANAN VIA AGENTIC AI ──
+async def _laporan_bulanan_job(periode=None):
+    """Jalankan laporan bulanan via Agentic AI (Groq sebagai otak)."""
+    print("[BACKGROUND] Memulai rutinitas agentic laporan bulanan...", flush=True)
     try:
-        OPS.call("laporan_bulanan", {"periode": periode} if periode else {})
-        OPS.call("kirim_laporan_bulanan", {"periode": periode} if periode else {})
+        await run_agentic_monthly_routine(OPS, GROQ_URL, GROQ_API_KEY, periode=periode)
+        print("[BACKGROUND] Rutinitas agentic laporan bulanan selesai.", flush=True)
     except Exception as e:
         print(f"[laporan] gagal: {e}", flush=True)
 
@@ -495,9 +485,14 @@ def agent_laporan_bulanan(background: BackgroundTasks,
                           data: Optional[LaporanInput] = None,
                           x_agent_token: str = Header(default=None)):
     _need_token(x_agent_token)
+    if not GROQ_API_KEY:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY belum diset di server")
+    if ops_running():
+        raise HTTPException(status_code=409, detail="agen sedang berjalan")
     periode = (data.periode if data else None) or None
     background.add_task(_laporan_bulanan_job, periode)
-    return {"status": "dimulai", "periode": periode or "bulan lalu"}
+    return {"status": "dimulai", "periode": periode or "bulan lalu",
+            "mode": "agentic"}
 
 
 @app.get("/agent/laporan-bulanan")
@@ -588,8 +583,7 @@ async def refresh(background: BackgroundTasks):
                             detail=f"Update baru saja dijalankan. Coba lagi sekitar "
                                    f"{int(sisa // 60) + 1} menit lagi.")
     _last_refresh = time.time()
-    # Memanggil fungsi tanpa argumen karena argumen sudah diurus di dalam fungsi
-    background.add_task(_run_dan_muat_ulang) 
+    background.add_task(_run_dan_muat_ulang)
     return {"status": "dimulai"}
 
 

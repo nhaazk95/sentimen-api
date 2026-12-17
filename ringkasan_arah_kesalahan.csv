@@ -1,0 +1,4 @@
+﻿y_true,y_pred,jumlah,persen
+Positif,Negatif,6,50.0
+Netral,Positif,5,41.7
+Negatif,Positif,1,8.3

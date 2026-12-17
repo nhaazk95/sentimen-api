@@ -41,8 +41,8 @@ warnings.filterwarnings("ignore")
 # ============================================================
 # 0. KONFIGURASI GLOBAL
 # ============================================================
-TRAIN_FILE = "train_fixed.csv"
-TEST_FILE  = "test2_final_no_dup.csv"
+TRAIN_FILE = "train_label_final_v3.csv"
+TEST_FILE  = "test_ground_truth_konsensus_v3.csv"
 OUT        = "hasil_visual"
 RANDOM     = 42
 LABELS     = ["negatif", "netral", "positif"]

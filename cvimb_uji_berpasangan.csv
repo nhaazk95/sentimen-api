@@ -1,0 +1,19 @@
+Metrik,Perbandingan,Selisih,CI95_bawah,CI95_atas,p_NadeauBengio,p_Holm,p_Wilcoxon,Vonis
+f1_macro,Tanpa penanganan - Class weight,-0.0013,-0.0036,0.001,0.2599,0.7798,0.0056,SETARA
+f1_macro,Tanpa penanganan - Undersampling,0.0646,0.0534,0.0758,0.0,0.0,0.0,Tanpa penanganan lebih baik
+f1_macro,Tanpa penanganan - Oversampling,-0.0012,-0.0033,0.001,0.2787,0.7798,0.0099,SETARA
+f1_macro,Class weight - Undersampling,0.0659,0.0548,0.077,0.0,0.0,0.0,Class weight lebih baik
+f1_macro,Class weight - Oversampling,0.0001,-0.0007,0.0009,0.7484,0.7798,0.327,SETARA
+f1_macro,Undersampling - Oversampling,-0.0658,-0.0766,-0.0549,0.0,0.0,0.0,Oversampling lebih baik
+rec_neg,Tanpa penanganan - Class weight,-0.0071,-0.0143,0.0001,0.0522,0.1295,0.0006,SETARA
+rec_neg,Tanpa penanganan - Undersampling,-0.055,-0.0726,-0.0373,0.0,0.0,0.0,Undersampling lebih baik
+rec_neg,Tanpa penanganan - Oversampling,-0.0071,-0.0139,-0.0002,0.0432,0.1295,0.0002,SETARA
+rec_neg,Class weight - Undersampling,-0.0479,-0.0654,-0.0304,0.0,0.0,0.0,Undersampling lebih baik
+rec_neg,Class weight - Oversampling,-0.0,-0.0021,0.0021,0.9987,0.9987,0.4576,SETARA
+rec_neg,Undersampling - Oversampling,0.0479,0.0315,0.0643,0.0,0.0,0.0,Undersampling lebih baik
+rec_net,Tanpa penanganan - Class weight,0.0,-0.0,0.0,1.0,1.0,1.0,SETARA
+rec_net,Tanpa penanganan - Undersampling,-0.0139,-0.0332,0.0055,0.1516,0.9098,0.0017,SETARA
+rec_net,Tanpa penanganan - Oversampling,0.0,-0.0,0.0,1.0,1.0,1.0,SETARA
+rec_net,Class weight - Undersampling,-0.0139,-0.0332,0.0055,0.1516,0.9098,0.0017,SETARA
+rec_net,Class weight - Oversampling,0.0,-0.0,0.0,1.0,1.0,1.0,SETARA
+rec_net,Undersampling - Oversampling,0.0139,-0.0055,0.0332,0.1516,0.9098,0.0017,SETARA

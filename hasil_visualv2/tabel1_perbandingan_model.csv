@@ -1,0 +1,7 @@
+Model,Best Params,CV F1,Test F1-macro,F1-macro (tanpa ambigu),Accuracy,Recall neg,Prec neg,Recall neutral,Prec neutral,Recall pos,Prec pos,Training time (s),Pred (ms)
+SVM,"{'clf__C': 1, 'clf__kernel': 'linear'}",0.9518,0.9447,0.9491,0.9961,0.9759,1.0,0.875,0.8235,0.9986,0.9971,1932.9,10.721
+LinearSVC,"{'clf__C': 1, 'clf__class_weight': None}",0.9573,0.923,0.9271,0.9934,0.9578,0.9876,0.75,0.8571,0.9981,0.9948,382.2,0.543
+Logistic Regression,{'clf__C': 50},0.9515,0.9124,0.9227,0.9917,0.9639,0.9639,0.875,0.7,0.9948,0.9967,96.9,0.671
+Naive Bayes,{'clf__alpha': 0.1},0.9022,0.7477,0.7506,0.975,0.9819,0.8069,0.3125,0.4545,0.9795,0.9942,69.6,0.6
+Random Forest,"{'clf__max_depth': None, 'clf__n_estimators': 200}",0.9143,0.7429,0.7537,0.9733,0.741,0.9762,0.375,0.4286,0.9962,0.9767,211.1,1.078
+Complement NB,{'clf__alpha': 0.1},0.8916,0.7088,0.7099,0.9694,0.988,0.7558,0.25,0.3333,0.9734,0.9956,53.0,0.687

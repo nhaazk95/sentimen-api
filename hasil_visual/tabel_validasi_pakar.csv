@@ -1,0 +1,11 @@
+Metrik,Nilai
+Jumlah sampel divalidasi,106
+Cohen's Kappa (Pakar 1 vs Pakar 2),0.856 (Almost Perfect)
+Raw agreement (Pakar 1 vs Pakar 2),92.5%
+Agreement per kelas: Negatif,96.9% (31/32)
+Agreement per kelas: Positif,89.9% (62/69)
+Agreement per kelas: Netral,38.5% (5/13)
+Jumlah data konsensus,98
+Model vs Konsensus (F1-macro),0.9919
+Model vs Konsensus (Agreement),99.0%
+Kesalahan model pada konsensus,1 dari 98 (ulasan No. 28)

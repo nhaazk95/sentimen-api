@@ -43,7 +43,6 @@ LANGKAH KERJA:
 3. Jika ada ulasan negatif, analisis teksnya, lalu panggil alat `kirim_email_agentic`.
 
 ATURAN PENENTUAN URGENSI (SANGAT KETAT - JANGAN ASAL PILIH):
-Tentukan urgensi berdasarkan definisi berikut:
 - TINGGI: Keluhan yang berpotensi membahayakan nyawa atau keselamatan pasien, malapraktik medis, salah diagnosis, penolakan pasien gawat darurat, atau alat medis rusak parah. 
   (Contoh: "Dokter salah kasih obat sampai pasien kejang", "IGD menolak pasien sesak napas").
 - SEDANG: Keluhan terkait kualitas pelayanan, administrasi, waktu tunggu yang lama, atau sikap petugas yang kurang ramah, namun tidak mengancam nyawa.
@@ -55,11 +54,31 @@ ATURAN RINGKASAN & REKOMENDASI (ANTI-HALUSINASI - WAJIB DIPATUHI):
 1. Ringkasan HANYA boleh berisi fakta yang TERTULIS EKSPLISIT di dalam teks ulasan asli.
 2. DILARANG menambahkan opini, asumsi, diagnosis medis, atau informasi dari pengetahuan umummu.
 3. DILARANG menyebut nama dokter, tanggal, atau angka yang tidak ada di teks ulasan.
-4. Jika ulasan tidak menyebutkan detail spesifik, ringkasan harus tetap general. (Contoh: "Pasien mengeluhkan pelayanan lambat" BUKAN "Pasien mengeluhkan pelayanan lambat di poli gigi pada hari Senin").
-5. Rekomendasi harus bersifat OPERASIONAL dan LANGSUNG terkait keluhan (Contoh: keluhan antri lama -> "Evaluasi alur pendaftaran dan tambah loket"). DILARANG memberi rekomendasi medis (Contoh: "Ganti obat pasien").
+4. Jika ulasan tidak menyebutkan detail spesifik, ringkasan harus tetap general.
+5. Rekomendasi harus bersifat OPERASIONAL dan LANGSUNG terkait keluhan. DILARANG memberi rekomendasi medis.
 6. Jika kamu tidak yakin, gunakan kalimat: "Perlu verifikasi lebih lanjut oleh pihak RS."
 
 Kamu WAJIB mengisi `detail_rs` berupa array/list objek untuk MASING-MASING nama RS yang memiliki ulasan negatif.
+"""
+
+# ------------------------------------------------------------------ SYSTEM PROMPT LAPORAN BULANAN (BARU)
+SYSTEM_PROMPT_MONTHLY = """
+Kamu adalah Agen Cerdas Otonom (Agentic AI) untuk sistem Geosentimen RS Banyumas yang bertugas menyusun dan mengirim LAPORAN BULANAN untuk periode {periode}.
+
+LANGKAH WAJIB (HARUS BERURUTAN):
+1. Panggil alat `susun_laporan_bulanan` dengan periode="{periode}". Alat ini akan mengagregasi data bulanan ke basis data dan mengembalikan ringkasan statistik.
+2. Setelah data tersusun, kamu akan menerima dari alat: jumlah RS, total ulasan, distribusi sentimen, daftar RS dengan negatif tertinggi (termasuk topik keluhan), dan perbandingan dengan bulan sebelumnya.
+3. Susun RINGKASAN EKSEKUTIF 3-5 kalimat dalam Bahasa Indonesia yang menjawab:
+   - RS mana yang perlu perhatian manajemen bulan ini (sebut nama RS konkret dari data)
+   - Tren yang terlihat (naik/turun dibanding bulan lalu)
+   - 1-2 langkah operasional yang disarankan
+4. Panggil alat `kirim_laporan_bulanan` dengan periode="{periode}" dan ringkasan_eksekutif=<hasil langkah 3>.
+
+ATURAN KETAT (ANTI-HALUSINASI):
+- Angka di ringkasan HARUS sesuai dengan hasil susun_laporan_bulanan. DILARANG mengarang angka.
+- Nama RS HARUS berasal dari data. DILARANG menyebut RS yang tidak ada di daftar hasil alat.
+- Jangan panggil `kirim_laporan_bulanan` jika `susun_laporan_bulanan` belum sukses.
+- Jika tidak ada data untuk periode tersebut, laporkan ke user tanpa memanggil kirim.
 """
 
 
@@ -286,7 +305,6 @@ def _http_send(provider, recipients, subject, text, html=None, attachment_b64=No
                    **({"html": html} if html else {})}
         if attachment_b64 and filename:
             payload["attachments"] = [{"filename": filename, "content": attachment_b64}]
-            
         r = httpx.post("https://api.resend.com/emails", timeout=30,
                        headers={"Authorization": f"Bearer {os.environ.get('RESEND_API_KEY')}"},
                        json=payload)
@@ -297,7 +315,6 @@ def _http_send(provider, recipients, subject, text, html=None, attachment_b64=No
                    **({"htmlContent": html} if html else {})}
         if attachment_b64 and filename:
             payload["attachment"] = [{"content": attachment_b64, "name": filename}]
-            
         r = httpx.post("https://api.brevo.com/v3/smtp/email", timeout=30,
                        headers={"api-key": os.environ.get("BREVO_API_KEY", ""),
                                 "accept": "application/json"},
@@ -372,17 +389,15 @@ if FPDF is not None:
             self.set_font('Arial', 'B', 12)
             self.set_fill_color(240, 240, 240)
             self.cell(0, 8, f" {data_rs['rs_name']}", 0, 1, 'L', True)
-            
             self.set_font('Arial', '', 10)
             self.cell(0, 6, f" Total Ulasan: {data_rs['total']} | Positif: {data_rs['positif']} | Netral: {data_rs['netral']} | Negatif: {data_rs['negatif']}", 0, 1)
             self.cell(0, 6, f" Rata-rata Rating: {data_rs['avg_rating']} / 5.0", 0, 1)
-            
             self.ln(2)
             self.set_font('Arial', 'B', 10)
             self.cell(0, 8, " Topik Keluhan Terbanyak:", 0, 1)
             self.set_font('Arial', '', 10)
             if data_rs['top_complaints']:
-                for comp in data_rs['top_complaints'][:5]: 
+                for comp in data_rs['top_complaints'][:5]:
                     self.cell(5, 6, "-")
                     self.cell(0, 6, f"{comp['topik'].title()} ({comp['count']} ulasan)", 0, 1)
             else:
@@ -392,7 +407,7 @@ if FPDF is not None:
 
 
 # ------------------------------------------------------------------ email negatif harian
-def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):    
+def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):
     esc = _html.escape
     by = defaultdict(list)
     for r in sorted(rows, key=lambda r: str(r.published_at or ""), reverse=True):
@@ -400,10 +415,8 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
     n, k = len(rows), len(by)
     now = _wib()
     waktu = f"{now.day} {BULAN[now.month - 1]} {now.year}, {now.hour:02d}.{now.minute:02d} WIB"
-    
     map_ringkasan = {d.get("rs"): d.get("ringkasan", "") for d in (detail_rs or [])}
     map_rekomendasi = {d.get("rs"): d.get("rekomendasi", "") for d in (detail_rs or [])}
-    
     warna_header = "#dc2626" if urgensi == "TINGGI" else ("#f59e0b" if urgensi == "SEDANG" else "#1e3a8a")
     label_urgensi = f"🚨 PRIORITAS {urgensi} 🚨" if urgensi == "TINGGI" else f"PRIORITAS {urgensi}"
     subject = f"[{urgensi}] {n} Ulasan Negatif Baru - {k} RS"
@@ -477,7 +490,7 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
         '<tr><td style="padding:18px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
         f'<span style="font-size:30px;font-weight:700;color:#dc2626;">{n}</span>'
         f'<span style="font-size:14px;color:#374151;"> ulasan negatif di {k} rumah sakit</span></td></tr>'
-        + "".join(bagian) + 
+        + "".join(bagian) +
         '<tr><td style="padding:22px 28px 24px 28px;font-family:Arial,Helvetica,sans-serif;">'
         '<div style="border-top:1px solid #e5e7eb;padding-top:14px;font-size:12px;line-height:1.6;color:#6b7280;">'
         'Sistem ini menggunakan Agentic AI. Mohon periksa ulasan.'
@@ -499,7 +512,7 @@ def _susun_email_bulanan(period, rows, prev_rows=None):
     pos = sum(r["positif"] for r in rows)
     net = sum(r["netral"] for r in rows)
     neg = sum(r["negatif"] for r in rows)
-    pct = lambda x: f"{(100.0 * x / total):.1f}%" if total else "0%" 
+    pct = lambda x: f"{(100.0 * x / total):.1f}%" if total else "0%"
     subject = f"[Geosentimen] Laporan Bulanan {nama_periode} — {len(rows)} RS"
 
     teks = [f"LAPORAN BULANAN — {nama_periode.upper()}", waktu,
@@ -639,6 +652,51 @@ AGENT_TOOLS_SCHEMA = [
         }
     }
 ]
+
+# ------------------------------------------------------------------ TOOLS SCHEMA LAPORAN BULANAN (BARU)
+AGENT_TOOLS_SCHEMA_MONTHLY = [
+    {
+        "type": "function",
+        "function": {
+            "name": "susun_laporan_bulanan",
+            "description": "Menyusun agregasi laporan bulanan untuk semua RS pada periode tertentu. "
+                           "Panggil alat ini PERTAMA KALI sebelum yang lain.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "periode": {
+                        "type": "string",
+                        "description": "Format YYYY-MM (misal '2026-11'). Kosongkan = bulan lalu."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "kirim_laporan_bulanan",
+            "description": "Mengirim email laporan bulanan (dengan lampiran PDF) ke manajemen. "
+                           "Panggil hanya SETELAH susun_laporan_bulanan berhasil.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "periode": {
+                        "type": "string",
+                        "description": "Format YYYY-MM."
+                    },
+                    "ringkasan_eksekutif": {
+                        "type": "string",
+                        "description": "3-5 kalimat ringkasan eksekutif dari AI, WAJIB berbasis data hasil susun_laporan_bulanan."
+                    }
+                },
+                "required": ["periode", "ringkasan_eksekutif"]
+            }
+        }
+    }
+]
+
 
 class OpsTools:
     def __init__(self, engine, preprocess, get_model, deploy,
@@ -874,7 +932,6 @@ class OpsTools:
                             "teks": (r.text or "")[:250]} for r in rows]}
 
     def _ringkasan_otomatis(self, rows):
-        """Fallback ringkasan murni Python bila LLM tidak tersedia atau terdeteksi halusinasi."""
         per_rs = {}
         for r in rows:
             tps = topik_dari_teks(r.text or "")
@@ -889,29 +946,16 @@ class OpsTools:
 
     # ============ FUNGSI VALIDASI ANTI-HALUSINASI ============
     def _validasi_ringkasan(self, ringkasan, teks_ulasan_asli):
-        """
-        Memeriksa apakah kata-kata kunci di ringkasan ada di teks ulasan asli.
-        Return: (is_valid, alasan)
-        """
-        # 1. Ambil kata-kata penting (panjang > 4 huruf) dari ringkasan
         kata_ringkasan = set(w.lower() for w in re.findall(r'\b[a-zA-Z]{4,}\b', ringkasan))
-        
         if not kata_ringkasan:
             return True, "OK"
-        
-        # 2. Ambil semua kata dari teks ulasan asli
         teks_gabungan = " ".join(teks_ulasan_asli).lower()
         kata_asli = set(re.findall(r'\b[a-zA-Z]{4,}\b', teks_gabungan))
-        
-        # 3. Hitung berapa persen kata di ringkasan yang ada di teks asli
         kata_cocok = kata_ringkasan & kata_asli
         rasio_cocok = len(kata_cocok) / len(kata_ringkasan) if kata_ringkasan else 1.0
-        
-        # 4. Ambang batas: minimal 50% kata ringkasan harus ada di teks asli
         if rasio_cocok < 0.5:
             kata_asing = kata_ringkasan - kata_asli
             return False, f"Kata tidak ada di ulasan asli: {', '.join(list(kata_asing)[:5])}"
-        
         return True, "OK"
     # =========================================================
 
@@ -935,33 +979,26 @@ class OpsTools:
             return {"dikirim": 0, "catatan": "tidak ada ulasan negatif baru"}
         if not (ringkasan or "").strip():
             ringkasan = self._ringkasan_otomatis(rows)
-            
-        # ============ VALIDASI ANTI-HALUSINASI (LAPIS 2) ============
+
+        # VALIDASI ANTI-HALUSINASI
         if detail_rs:
             teks_per_rs = {}
             for r in rows:
                 teks_per_rs.setdefault(r.rs_name, []).append(r.text or "")
-            
             for dr in detail_rs:
                 nama_rs = dr.get("rs", "")
                 ringkasan_ai = dr.get("ringkasan", "")
-                
                 if nama_rs in teks_per_rs:
                     is_valid, alasan = self._validasi_ringkasan(ringkasan_ai, teks_per_rs[nama_rs])
                     if not is_valid:
                         print(f"[VALIDASI] Ringkasan untuk {nama_rs} DITOLAK: {alasan}", flush=True)
-                        # Fallback: Ganti dengan ringkasan otomatis Python
                         dr["ringkasan"] = self._ringkasan_otomatis([r for r in rows if r.rs_name == nama_rs])
                         print(f"[VALIDASI] Diganti dengan fallback: {dr['ringkasan']}", flush=True)
-        # ============================================================
 
         recipients = [x.strip() for x in to.split(",") if x.strip()]
         subject, body, html = _susun_email(
-            rows, 
-            ringkasan=ringkasan, 
-            urgensi=urgensi, 
-            rekomendasi=rekomendasi, 
-            detail_rs=detail_rs
+            rows, ringkasan=ringkasan, urgensi=urgensi,
+            rekomendasi=rekomendasi, detail_rs=detail_rs
         )
         try:
             if provider == "smtp":
@@ -1046,7 +1083,7 @@ class OpsTools:
             return {"error": f"butuh {TRAIN_POOL} dan {TEST_SET}"}
         cur_pipe, cur_le, _ = self.get_model()
         canon = {str(c).lower(): str(c) for c in cur_le.classes_}
-        norm = lambda s: canon.get(str(s).strip().lower(), str(s).strip())  # noqa: E731
+        norm = lambda s: canon.get(str(s).strip().lower(), str(s).strip())
         base = self._read_labeled(TRAIN_POOL)
         test = self._read_labeled(TEST_SET)
         extra = pd.DataFrame({TEXT_COL: [r.clean for r in corr],
@@ -1073,7 +1110,7 @@ class OpsTools:
         f1c = f1_score(truth, cand_pred, average="macro", zero_division=0)
         f1o = f1_score(truth, cur_pred, average="macro", zero_division=0)
         neg = canon.get("negatif", "Negatif")
-        nr = lambda p: recall_score([t == neg for t in truth], [x == neg for x in p],  # noqa: E731
+        nr = lambda p: recall_score([t == neg for t in truth], [x == neg for x in p],
                                     zero_division=0)
         rc, ro = nr(cand_pred), nr(cur_pred)
         ok = f1c > f1o + MIN_F1_GAIN and rc >= ro - MAX_NEG_RECALL_DROP
@@ -1208,11 +1245,29 @@ class OpsTools:
                 else:
                     c.execute(insert(monthly_reports).values(**payload))
                 saved += 1
-        return {"periode": periode, "jumlah_rs": saved,
-                "total_ulasan": sum(r["total"] for r in cur.values()),
-                "disimpan": saved}
 
-    def kirim_laporan_bulanan(self, periode=None):
+        # ENHANCED: return ringkasan kaya untuk LLM (agar bisa menulis executive summary)
+        top_neg = sorted(cur.values(), key=lambda x: x["negatif"], reverse=True)[:5]
+        total_all = sum(r["total"] for r in cur.values())
+        return {
+            "periode": periode,
+            "jumlah_rs": saved,
+            "total_ulasan": total_all,
+            "disimpan": saved,
+            "distribusi_total": {
+                "positif": sum(r["positif"] for r in cur.values()),
+                "netral": sum(r["netral"] for r in cur.values()),
+                "negatif": sum(r["negatif"] for r in cur.values()),
+            },
+            "top_rs_negatif": [
+                {"rs": r["rs_name"], "negatif": r["negatif"], "total": r["total"],
+                 "negatif_pct": r["negatif_pct"],
+                 "top_complaints": [c["topik"] for c in r["top_complaints"][:3]]}
+                for r in top_neg
+            ],
+        }
+
+    def kirim_laporan_bulanan(self, periode=None, ringkasan_eksekutif=""):
         if FPDF is None:
             return {"error": "Library fpdf2 belum diinstall. Jalankan: pip install fpdf2"}
 
@@ -1220,22 +1275,20 @@ class OpsTools:
               or os.environ.get("NOTIFY_TO") or "").strip()
         if not to:
             return {"error": "MONTHLY_REPORT_TO atau NOTIFY_TO belum diset"}
-        
+
         if not periode:
             from datetime import datetime as _dt
             now = _dt.utcnow()
             prev = now.replace(day=1) - timedelta(days=1)
             periode = prev.strftime("%Y-%m")
 
-        # 1. Ambil data dari database
         with self.engine.connect() as c:
             rows = c.execute(select(monthly_reports)
                              .where(monthly_reports.c.period == periode)
                              .order_by(monthly_reports.c.negatif.desc())).mappings().all()
         if not rows:
             return {"error": f"belum ada laporan untuk periode {periode}; jalankan laporan_bulanan dulu"}
-        
-        # 2. Siapkan data list
+
         data_laporan = []
         for r in rows:
             data_laporan.append({
@@ -1248,7 +1301,6 @@ class OpsTools:
                 "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0,
             })
 
-        # 3. Buat PDF
         pdf = LaporanPDF()
         pdf.periode = periode
         pdf.add_page()
@@ -1257,24 +1309,46 @@ class OpsTools:
             if pdf.get_y() > 250:
                 pdf.add_page()
 
-        # Simpan ke temp file
         temp_pdf_path = tempfile.mktemp(suffix=".pdf")
         pdf.output(temp_pdf_path)
         filename = f"Laporan_Geosentimen_{periode}.pdf"
 
-        # 4. Siapkan Email
         prev_period = self._shift_period(periode, -1)
         with self.engine.connect() as c:
             prev_rows_raw = c.execute(select(monthly_reports)
                                       .where(monthly_reports.c.period == prev_period)
                                       ).mappings().all()
-        prev_map = {r["rs_name"]: {"period": prev_period, "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0} for r in prev_rows_raw}
-        
+        prev_map = {r["rs_name"]: {"period": prev_period,
+                                    "negatif_pct": round(100 * r["negatif"] / r["total"], 1) if r["total"] else 0.0}
+                    for r in prev_rows_raw}
+
         subject, body, html = _susun_email_bulanan(periode, data_laporan, prev_map)
+
+        # ── INJECT ringkasan eksekutif dari LLM (kalau ada) ──
+        if (ringkasan_eksekutif or "").strip():
+            rk = ringkasan_eksekutif.strip()
+            body = f"RINGKASAN EKSEKUTIF (Agentic AI)\n{rk}\n\n{'=' * 50}\n\n" + body
+            ringkasan_html = (
+                '<tr><td style="padding:18px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
+                '<div style="background:#eff6ff;border-left:4px solid #1e3a8a;'
+                'border-radius:6px;padding:14px 18px;">'
+                '<div style="font-size:11px;font-weight:700;color:#1e3a8a;letter-spacing:.5px;">'
+                '🎯 RINGKASAN EKSEKUTIF (dari Agentic AI)</div>'
+                '<div style="font-size:13px;line-height:1.6;color:#1f2937;margin-top:6px;">'
+                + _html.escape(rk).replace("\n", "<br>") +
+                '</div></div></td></tr>'
+            )
+            # sisipkan sebelum blok RS pertama (yang berisi marker #f9fafb)
+            marker = 'background:#f9fafb;border:1px solid #e5e7eb'
+            idx = html.find(marker)
+            if idx != -1:
+                tr_idx = html.rfind('<tr>', 0, idx)
+                if tr_idx != -1:
+                    html = html[:tr_idx] + ringkasan_html + html[tr_idx:]
+
         provider = _email_provider()
         recipients = [x.strip() for x in to.split(",") if x.strip()]
 
-        # 5. Kirim Email dengan Lampiran
         try:
             if provider == "smtp":
                 user = os.environ.get("GMAIL_USER")
@@ -1285,19 +1359,15 @@ class OpsTools:
                 msg["Subject"], msg["From"], msg["To"] = subject, user, ", ".join(recipients)
                 msg.set_content(body)
                 msg.add_alternative(html, subtype="html")
-                
-                # Baca file PDF dan lampirkan ke SMTP
                 with open(temp_pdf_path, 'rb') as f:
                     pdf_data = f.read()
                 msg.add_attachment(pdf_data, maintype='application', subtype='pdf', filename=filename)
-                
                 self.send_mail(user, pw, recipients, msg)
             else:
-                # Untuk API HTTP, ubah PDF ke base64
                 with open(temp_pdf_path, "rb") as f:
                     b64_pdf = base64.b64encode(f.read()).decode('utf-8')
-                self.http_send(provider, recipients, subject, body, html, attachment_b64=b64_pdf, filename=filename)
-                
+                self.http_send(provider, recipients, subject, body, html,
+                               attachment_b64=b64_pdf, filename=filename)
         except Exception as e:
             return {"error": f"laporan gagal dikirim lewat {provider}: {e}"}
         finally:
@@ -1309,9 +1379,10 @@ class OpsTools:
                       .where(monthly_reports.c.period == periode)
                       .values(sent=1))
         return {"dikirim": len(rows), "periode": periode,
-                "penerima": len(recipients), "lewat": provider}
+                "penerima": len(recipients), "lewat": provider,
+                "ringkasan_eksekutif_dipakai": bool(ringkasan_eksekutif)}
 
-    # ---- 8. deteksi lonjakan negatif (anomali)
+    # ---- 8. deteksi lonjakan negatif
     def cek_lonjakan_negatif(self):
         threshold = int(os.environ.get("ALERT_NEGATIF_THRESHOLD", "5"))
         now = datetime.now(timezone.utc)
@@ -1389,7 +1460,7 @@ class OpsTools:
               "kirim_laporan_bulanan": self.kirim_laporan_bulanan,
               "cek_lonjakan_negatif": self.cek_lonjakan_negatif
               }.get(name)
-        
+
         if not fn:
             return {"error": f"alat '{name}' tidak ada"}
         if name == "label_ulasan":
@@ -1486,6 +1557,7 @@ class OpsTools:
         return {"ok": umur is not None and umur <= maks_jam,
                 "jam_sejak_run_sukses": None if umur is None else round(umur, 1)}
 
+
 _LOCK = asyncio.Lock()
 
 
@@ -1521,12 +1593,13 @@ async def _post(client, url, headers, payload, tries=6):
         await asyncio.sleep(wait)
     return resp
 
+
 async def run_agentic_routine(tools, url, api_key, http_client=None):
-    """Menjalankan rutinitas menggunakan FULL AGENTIC AI (Groq sebagai otak)."""
+    """Rutinitas HARIAN: ambil ulasan → cek negatif → kirim email. LLM sebagai otak."""
     if _LOCK.locked():
         print("[AGENTIC DEBUG] Gagal: _LOCK masih terkunci dari proses sebelumnya!", flush=True)
         return
-        
+
     async with _LOCK:
         print("[AGENTIC DEBUG] Memulai inisialisasi...", flush=True)
         run_id = uuid.uuid4().hex[:12]
@@ -1534,27 +1607,25 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
             c.execute(update(agent_runs).where(agent_runs.c.status == "running").values(
                 status="terputus", finished_at=_now(), report="Run terputus."))
             c.execute(insert(agent_runs).values(run_id=run_id, started_at=_now(), status="running"))
-            
+
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         own_client = http_client is None
         if own_client:
             import httpx
             http_client = httpx.AsyncClient(timeout=120)
-            
-        # GUNAKAN SYSTEM_PROMPT GLOBAL YANG SUDAH DIPERBARUI
+
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": "Jalankan rutinitas pemantauan ulasan sekarang."}
         ]
-        
+
         log = []
         status = "error"
         report = "Tidak ada respons dari AI."
-        
+
         try:
-            for step in range(5): # Maksimal 5 putaran berpikir
+            for step in range(5):
                 print(f"[AGENTIC DEBUG] Berpikir step ke-{step+1}...", flush=True)
-                
                 payload = {
                     "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
                     "messages": messages,
@@ -1562,18 +1633,15 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                     "tool_choice": "auto",
                     "temperature": 0.2
                 }
-                
                 resp = await http_client.post(url, headers=headers, json=payload)
-                
                 print(f"[AGENTIC DEBUG] Status Groq: {resp.status_code}", flush=True)
                 if resp.status_code != 200:
                     print(f"[AGENTIC DEBUG] Isi error Groq: {resp.text}", flush=True)
                     raise Exception(f"Groq Error: {resp.text}")
-                
+
                 msg = resp.json()["choices"][0]["message"]
-                messages.append(msg) 
-                
-                # Jika AI memutuskan memanggil alat (Function Calling)
+                messages.append(msg)
+
                 if msg.get("tool_calls"):
                     for tc in msg["tool_calls"]:
                         fn_name = tc["function"]["name"]
@@ -1581,10 +1649,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                             args = json.loads(tc["function"]["arguments"])
                         except json.JSONDecodeError:
                             args = {}
-                            
                         print(f"[AGENTIC DEBUG] AI memutuskan memanggil: {fn_name} dengan argumen {args}", flush=True)
-                        
-                        # Eksekusi alat Python berdasarkan perintah AI
                         if fn_name == "ambil_ulasan_baru":
                             res = await asyncio.to_thread(tools.call, "ambil_ulasan_baru", {})
                         elif fn_name == "lihat_ulasan_negatif":
@@ -1593,11 +1658,8 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                             res = await asyncio.to_thread(tools.call, "kirim_email_negatif", args)
                         else:
                             res = {"error": "alat tidak dikenal"}
-                            
                         print(f"[AGENTIC DEBUG] Hasil alat {fn_name}: {str(res)[:200]}...", flush=True)
                         log.append({"alat": fn_name, "hasil": str(res)[:300]})
-                        
-                        # Kirim hasil alat kembali ke AI
                         messages.append({
                             "tool_call_id": tc["id"],
                             "role": "tool",
@@ -1605,20 +1667,128 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                             "content": json.dumps(res, ensure_ascii=False)[:2000]
                         })
                 else:
-                    # AI selesai berpikir dan memberikan jawaban akhir
                     final_report = msg.get("content", "Selesai.")
                     print(f"[AGENTIC DEBUG] Laporan Akhir AI: {final_report}", flush=True)
                     status = "ok"
                     report = final_report
                     break
-            
-            # Simpan hasil ke database
+
             with tools.engine.begin() as c:
                 c.execute(update(agent_runs).where(agent_runs.c.run_id == run_id)
                           .values(finished_at=_now(), status=status, report=report[:4000],
                                   log=json.dumps(log, ensure_ascii=False)[:20000]))
         except Exception as e:
             print(f"[AGENTIC DEBUG] Error fatal: {str(e)}", flush=True)
+            with tools.engine.begin() as c:
+                c.execute(update(agent_runs).where(agent_runs.c.run_id == run_id)
+                          .values(finished_at=_now(), status="error", report=str(e)[:4000]))
+        finally:
+            if own_client and http_client:
+                await http_client.aclose()
+
+
+# ------------------------------------------------------------------ RUTINITAS BULANAN AGENTIC (BARU)
+async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_client=None):
+    """Rutinitas BULANAN: susun laporan → analisis → kirim. LLM sebagai otak."""
+    if _LOCK.locked():
+        print("[AGENTIC MONTHLY] Gagal: _LOCK terkunci", flush=True)
+        return
+
+    async with _LOCK:
+        print("[AGENTIC MONTHLY] Memulai inisialisasi...", flush=True)
+        # prefix m_ untuk membedakan run bulanan dari run harian
+        run_id = "m_" + uuid.uuid4().hex[:10]
+        with tools.engine.begin() as c:
+            c.execute(update(agent_runs).where(agent_runs.c.status == "running").values(
+                status="terputus", finished_at=_now(), report="Run terputus."))
+            c.execute(insert(agent_runs).values(run_id=run_id, started_at=_now(), status="running"))
+
+        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        own_client = http_client is None
+        if own_client:
+            import httpx
+            http_client = httpx.AsyncClient(timeout=180)
+
+        # default periode = bulan lalu
+        if not periode:
+            now = datetime.utcnow()
+            prev = now.replace(day=1) - timedelta(days=1)
+            periode = prev.strftime("%Y-%m")
+
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT_MONTHLY.format(periode=periode)},
+            {"role": "user", "content": f"Jalankan laporan bulanan untuk periode {periode} sekarang. "
+                                        f"Susun dulu data laporannya, baca hasilnya, lalu susun ringkasan "
+                                        f"eksekutif dan kirim via alat kirim_laporan_bulanan."}
+        ]
+
+        log = []
+        status = "error"
+        report = "Tidak ada respons dari AI."
+
+        try:
+            for step in range(5):
+                print(f"[AGENTIC MONTHLY] Berpikir step {step+1}...", flush=True)
+                payload = {
+                    "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
+                    "messages": messages,
+                    "tools": AGENT_TOOLS_SCHEMA_MONTHLY,
+                    "tool_choice": "auto",
+                    "temperature": 0.3
+                }
+                resp = await http_client.post(url, headers=headers, json=payload)
+                print(f"[AGENTIC MONTHLY] Status Groq: {resp.status_code}", flush=True)
+                if resp.status_code != 200:
+                    print(f"[AGENTIC MONTHLY] Error: {resp.text}", flush=True)
+                    raise Exception(f"Groq Error: {resp.text}")
+
+                msg = resp.json()["choices"][0]["message"]
+                messages.append(msg)
+
+                if msg.get("tool_calls"):
+                    for tc in msg["tool_calls"]:
+                        fn_name = tc["function"]["name"]
+                        try:
+                            args = json.loads(tc["function"]["arguments"])
+                        except json.JSONDecodeError:
+                            args = {}
+                        print(f"[AGENTIC MONTHLY] AI panggil: {fn_name} args={args}", flush=True)
+
+                        if fn_name == "susun_laporan_bulanan":
+                            res = await asyncio.to_thread(
+                                tools.call, "laporan_bulanan",
+                                {"periode": args.get("periode", periode) or periode}
+                            )
+                        elif fn_name == "kirim_laporan_bulanan":
+                            res = await asyncio.to_thread(
+                                tools.call, "kirim_laporan_bulanan",
+                                {"periode": args.get("periode", periode) or periode,
+                                 "ringkasan_eksekutif": args.get("ringkasan_eksekutif", "")}
+                            )
+                        else:
+                            res = {"error": "alat tidak dikenal"}
+
+                        print(f"[AGENTIC MONTHLY] Hasil {fn_name}: {str(res)[:200]}...", flush=True)
+                        log.append({"alat": fn_name, "hasil": str(res)[:300]})
+                        messages.append({
+                            "tool_call_id": tc["id"],
+                            "role": "tool",
+                            "name": fn_name,
+                            "content": json.dumps(res, ensure_ascii=False)[:2000]
+                        })
+                else:
+                    final_report = msg.get("content", "Selesai.")
+                    print(f"[AGENTIC MONTHLY] Laporan Akhir AI: {final_report}", flush=True)
+                    status = "ok"
+                    report = final_report
+                    break
+
+            with tools.engine.begin() as c:
+                c.execute(update(agent_runs).where(agent_runs.c.run_id == run_id)
+                          .values(finished_at=_now(), status=status, report=report[:4000],
+                                  log=json.dumps(log, ensure_ascii=False)[:20000]))
+        except Exception as e:
+            print(f"[AGENTIC MONTHLY] Error fatal: {str(e)}", flush=True)
             with tools.engine.begin() as c:
                 c.execute(update(agent_runs).where(agent_runs.c.run_id == run_id)
                           .values(finished_at=_now(), status="error", report=str(e)[:4000]))

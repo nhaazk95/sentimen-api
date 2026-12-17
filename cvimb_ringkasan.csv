@@ -1,0 +1,5 @@
+Strategi,f1_macro rata-rata,rec_neg rata-rata,rec_net rata-rata,acc rata-rata,f1_macro std,rec_neg std,rec_net std,acc std
+Tanpa penanganan,0.9484,0.889,0.9755,0.9722,0.0081,0.0176,0.0186,0.0043
+Class weight,0.9497,0.8961,0.9755,0.9728,0.0073,0.0179,0.0186,0.0038
+Undersampling,0.8838,0.9439,0.9894,0.933,0.0112,0.0134,0.0146,0.0074
+Oversampling,0.9496,0.8961,0.9755,0.9727,0.0073,0.0172,0.0186,0.0038
