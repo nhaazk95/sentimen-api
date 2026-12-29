@@ -386,6 +386,41 @@ def export_reviews(engine):
              "Topik": json.loads(r["topics"] or "[]") if r.get("topics") else []}
             for r in rows]
 
+def export_dashboard_public(engine):
+    """
+    Data publik untuk dashboard: agregat non-PII.
+    Tidak menyertakan Username (privasi); Isi Ulasan tetap ada untuk panel Latest Reviews.
+    """
+    with engine.connect() as c:
+        rows = c.execute(
+            select(
+                reviews.c.review_id,
+                reviews.c.rs_name,
+                reviews.c.rating,
+                reviews.c.published_at,
+                reviews.c.lat,
+                reviews.c.lon,
+                reviews.c.corrected_label,
+                reviews.c.label,
+                reviews.c.confidence,
+                reviews.c.topics,
+                reviews.c.text,
+            )
+            .where(reviews.c.label.is_not(None))
+            .order_by(reviews.c.published_at.desc())
+        ).mappings().all()
+    return [{
+        "id": r["review_id"],
+        "Nama RS": r["rs_name"],
+        "Rating": _num(r["rating"]),
+        "Waktu Ulasan": r["published_at"],
+        "Latitude": _num(r["lat"]),
+        "Longitude": _num(r["lon"]),
+        "Isi Ulasan": r["text"],
+        "Sentimen_Prediksi": r["corrected_label"] or r["label"],
+        "Confidence": _num(r["confidence"]),
+        "Topik": json.loads(r["topics"] or "[]") if r.get("topics") else [],
+    } for r in rows]
 
 # ------------------------------------------------------------------ util apify/email
 def _get_field(obj, key):

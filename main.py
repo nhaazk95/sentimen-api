@@ -20,7 +20,8 @@ from sqlalchemy import select
 
 from model_baru import bersihkan, muat_model_baru
 from ops_agent import (OpsTools, make_engine, init_db, load_active_model,
-                       export_reviews, run_agentic_routine,
+                       export_reviews, export_dashboard_public,
+                       run_agentic_routine,
                        run_agentic_monthly_routine,
                        ops_running, agent_runs,
                        last_run_info, _susun_email, SYSTEM_PROMPT,
@@ -522,6 +523,18 @@ def health_agent():
 def reviews_json(x_agent_token: str = Header(default=None)):
     _need_token(x_agent_token)
     return export_reviews(ENGINE)
+
+
+# ═══════════════════════════════════════════════════════════════
+# PUBLIC DASHBOARD DATA — tanpa PII (tanpa username)
+# ═══════════════════════════════════════════════════════════════
+@app.get("/dashboard/data")
+def dashboard_data():
+    """
+    Data publik untuk dashboard — hanya agregat/field non-PII.
+    Tidak membutuhkan token (dipanggil oleh dashboard di /dashboard).
+    """
+    return export_dashboard_public(ENGINE)
 
 
 @app.get("/agent/ragu")
