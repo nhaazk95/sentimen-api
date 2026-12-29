@@ -1,5 +1,0 @@
-Strategi,F1-macro uji,CI95 F1,Recall negatif uji,CI95 RecNeg,Recall netral uji,Accuracy uji
-Tanpa penanganan,0.9177,"[0.853, 0.964]",0.9518,"[0.918, 0.982]",0.8125,0.9926
-Class weight,0.9447,"[0.885, 0.983]",0.9759,"[0.951, 0.994]",0.875,0.9961
-Undersampling,0.7424,"[0.695, 0.791]",0.994,"[0.980, 1.000]",0.9375,0.9575
-Oversampling,0.9436,"[0.884, 0.981]",0.9759,"[0.951, 0.994]",0.875,0.9956

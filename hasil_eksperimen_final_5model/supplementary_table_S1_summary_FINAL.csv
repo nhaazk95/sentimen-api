@@ -1,0 +1,6 @@
+﻿Model,Best_Params,Best_5fold_CV_Macro_F1,Test_Accuracy,Test_Macro_Precision,Test_Macro_Recall,Test_Macro_F1,Test_Weighted_Precision,Test_Weighted_Recall,Test_Weighted_F1,Training_Search_Seconds,Test_Inference_Seconds,Test_Latency_ms_per_review
+Naive Bayes,"{""clf__alpha"": 0.1}",0.690404,0.982049,0.957504,0.708081,0.739768,0.982673,0.982049,0.980333,32.918685,0.333325,0.145939
+Logistic Regression,"{""clf__C"": 50}",0.800957,0.991243,0.863664,0.925557,0.890250,0.992060,0.991243,0.991559,78.381745,0.285404,0.124958
+Complement NB,"{""clf__alpha"": 0.1}",0.705992,0.966725,0.737117,0.738001,0.715976,0.973032,0.966725,0.967751,27.001334,0.187281,0.081997
+Random Forest,"{""clf__max_depth"": null}",0.744069,0.977233,0.767087,0.735071,0.749447,0.977338,0.977233,0.976931,395.523403,0.708633,0.310260
+SVM,"{""clf__C"": 10}",0.783477,0.989492,0.827737,0.919374,0.861045,0.991641,0.989492,0.990281,331.948789,4.148339,1.816261

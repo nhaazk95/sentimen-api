@@ -1,0 +1,27 @@
+% Supplementary Table S1. Per-class test-set performance.
+\begin{table*}[t]
+\centering
+\caption{Per-class precision, recall, and F1-score of the five classifiers on the final test set ($n=2,284$).}
+\label{tab:s1_per_class}
+\begin{tabular}{llrrrr}
+\hline
+Model & Class & Precision & Recall & F1-score & Support \\
+\hline
+Naive Bayes & Negative & 0.8820 & 0.9458 & 0.9128 & 166 \\
+Naive Bayes & Neutral & 1.0000 & 0.1875 & 0.3158 & 16 \\
+Naive Bayes & Positive & 0.9905 & 0.9910 & 0.9907 & 2102 \\
+Logistic Regression & Negative & 0.9758 & 0.9699 & 0.9728 & 166 \\
+Logistic Regression & Neutral & 0.6190 & 0.8125 & 0.7027 & 16 \\
+Logistic Regression & Positive & 0.9962 & 0.9943 & 0.9952 & 2102 \\
+Complement NB & Negative & 0.7143 & 0.9940 & 0.8312 & 166 \\
+Complement NB & Neutral & 0.5000 & 0.2500 & 0.3333 & 16 \\
+Complement NB & Positive & 0.9971 & 0.9700 & 0.9834 & 2102 \\
+Random Forest & Negative & 0.9653 & 0.8373 & 0.8968 & 166 \\
+Random Forest & Neutral & 0.3529 & 0.3750 & 0.3636 & 16 \\
+Random Forest & Positive & 0.9830 & 0.9929 & 0.9879 & 2102 \\
+SVM & Negative & 0.9875 & 0.9518 & 0.9693 & 166 \\
+SVM & Neutral & 0.5000 & 0.8125 & 0.6190 & 16 \\
+SVM & Positive & 0.9957 & 0.9938 & 0.9948 & 2102 \\
+\hline
+\end{tabular}
+\end{table*}

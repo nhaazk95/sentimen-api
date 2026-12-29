@@ -1,0 +1,16 @@
+﻿Model,Class,Precision,Recall,F1-score,Support
+Naive Bayes,Negative,0.882022,0.945783,0.912791,166
+Naive Bayes,Neutral,1.000000,0.187500,0.315789,16
+Naive Bayes,Positive,0.990490,0.990961,0.990725,2102
+Logistic Regression,Negative,0.975758,0.969880,0.972810,166
+Logistic Regression,Neutral,0.619048,0.812500,0.702703,16
+Logistic Regression,Positive,0.996187,0.994291,0.995238,2102
+Complement NB,Negative,0.714286,0.993976,0.831234,166
+Complement NB,Neutral,0.500000,0.250000,0.333333,16
+Complement NB,Positive,0.997066,0.970029,0.983361,2102
+Random Forest,Negative,0.965278,0.837349,0.896774,166
+Random Forest,Neutral,0.352941,0.375000,0.363636,16
+Random Forest,Positive,0.983043,0.992864,0.987929,2102
+SVM,Negative,0.987500,0.951807,0.969325,166
+SVM,Neutral,0.500000,0.812500,0.619048,16
+SVM,Positive,0.995710,0.993815,0.994762,2102

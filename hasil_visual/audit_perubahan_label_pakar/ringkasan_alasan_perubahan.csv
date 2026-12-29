@@ -1,0 +1,20 @@
+﻿kolom_jejak,nilai_alasan_status,jumlah_baris_berubah
+alasan,[kosong],9
+alasan,Teks positif; label lama Negatif keliru,2
+alasan,Aturan v2: Saran/harapan saja (tanpa pujian) -> Netral,2
+alasan,Ada penilaian positif eksplisit; label lama Netral keliru,1
+alasan,Saran saja / info saja tanpa penilaian (sesuai konvensi Netral),1
+alasan,Aturan v2: Terima kasih saja (tanpa penilaian) -> Netral,1
+alasan,"Pujian dominan, kritik/saran ringan atau tipo (puasa=puas)",1
+alasan_perbaikan,[kosong],11
+alasan_perbaikan,Konsensus menyimpang dari 2 pakar yang sepakat; dikembalikan ke label pakar,4
+alasan_perbaikan,"Dua pakar Netral/Negatif, tetapi teks berisi penilaian positif eksplisit (konvensi latih: pujian dominan = Positif); konsensus Positif dipertahankan",2
+perubahan,[kosong],9
+perubahan,Positif -> Netral,4
+perubahan,Negatif -> Positif,3
+perubahan,Netral -> Positif,1
+status_konsensus,sepakat,15
+status_konsensus,adjudikasi,2
+status_perbaikan,tetap,11
+status_perbaikan,diubah,4
+status_perbaikan,dikonfirmasi,2

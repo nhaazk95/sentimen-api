@@ -1,0 +1,13 @@
+﻿review_id,y_true,y_pred,rating,text,label_pakar1,label_pakar2,label_konsensus
+9654bdbf0aa796d1,negatif,positif,4,"pelayanan baik, tapi maaf bisa gak nakes ngobrolnya pelan pelan jujur brisik mengganggu. udah berisik sm penunggu pasien lain, nakesnya ikut berisik. ngobrolnya pelan pelan aja",Negatif,Negatif,Negatif
+60ebe8757a8cda4d,netral,positif,5,Kamar mawar 15,Netral,Netral,Netral
+98a4f5324f7251e7,negatif,positif,4,"Untuk pelayanan baik,cuma terlalu banyak menunggu dan menunggu,,,kurang sat set",Negatif,Negatif,Negatif
+cd25bbaf0ee9bca7,negatif,positif,4,Rumah sakit bagus tapi parkiran mobil nya sangat sangat sempit,Negatif,Negatif,Negatif
+08ea477d81538b06,positif,netral,5,Perfect,Positif,Positif,Positif
+ad481d1b9312f49f,positif,netral,5,"Utk radiologi
+Bauk petugasya rapi jg",Positif,Positif,Positif
+6ae2cd3dd1e625b7,positif,netral,5,"Utk radiologi
+Ya bagus",Positif,Positif,Positif
+96ae0dd77313c63c,negatif,positif,3,"Pelayanannya cukup bagus
+Cuma sangat disayangkan,perawat2'nya baik di IGD ataupun perawat ruang rawat inap terutama pavilium marwah, tolong kalo bisa lebih ramah lgi tidak membeda²'kan pasien yang tua atau yang muda.untuk dokter IGD juga kalo bisa jangan cuek lah ya kalo pasien ada keluhan.karena kita kan kesini buat berobat biar sembuh.andaikan bisa sendiri juga ngga bakal kesini².",Negatif,Negatif,Negatif
+759c76fa590a5fd7,netral,positif,5,Bismillaah lancar lancar pokoknya saya percaya disini kalo saya mau pake BPJS,Netral,Netral,Netral

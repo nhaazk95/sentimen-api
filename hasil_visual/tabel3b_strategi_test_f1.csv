@@ -1,0 +1,6 @@
+Model,Tanpa penanganan,Class weight,Undersampling,Oversampling,Best_by_CV
+SVM,0.922,0.9739,0.6463,0.8297,Class weight
+Logistic Regression,0.9001,0.9325,0.6621,0.829,Class weight
+Random Forest,0.6408,0.6558,0.6023,0.7929,Oversampling
+Naive Bayes,0.6904,0.733,0.7127,0.7727,Oversampling
+Complement NB,0.6935,0.6935,0.6873,0.775,Oversampling

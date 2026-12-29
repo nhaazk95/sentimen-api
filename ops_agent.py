@@ -1,4 +1,4 @@
-"""ops_agent.py — agen operasional Geosentimen RS Banyumas (versi Agentic Full)."""
+"""ops_agent.py — agen operasional Geosentimen RS Banyumas (versi Agentic Full + Spasial Hexagon)."""
 import asyncio
 import hashlib
 import html as _html
@@ -32,7 +32,7 @@ except ImportError:
 
 from agent import HospitalTools, TOPIK, topik_dari_teks
 
-# ------------------------------------------------------------------ SYSTEM PROMPT (DIPERBARUI)
+# ------------------------------------------------------------------ SYSTEM PROMPT (DIPERBARUI + SPASIAL)
 SYSTEM_PROMPT = """
 Kamu adalah Agen Cerdas Otonom (Agentic AI) untuk sistem pemantauan Geosentimen RS Banyumas. 
 Tugas utamamu adalah mengoordinasikan pengambilan data dan tindak lanjut untuk ulasan NEGATIF.
@@ -40,7 +40,21 @@ Tugas utamamu adalah mengoordinasikan pengambilan data dan tindak lanjut untuk u
 LANGKAH KERJA:
 1. Panggil alat `ambil_ulasan_baru` untuk mengambil data terbaru dari Apify.
 2. Panggil alat `lihat_ulasan_negatif` untuk memeriksa ulasan negatif yang belum diemailkan.
-3. Jika ada ulasan negatif, analisis teksnya, lalu panggil alat `kirim_email_agentic`.
+3. Panggil alat `analisis_spasial_hexagon` dengan mode="hotspots" untuk insight spasial (zona masalah geografis).
+4. Jika ada ulasan negatif, analisis teksnya, lalu panggil alat `kirim_email_agentic`.
+
+ANALISIS SPASIAL (HEXAGON):
+Kamu dibekali analisis spasial dengan hexagon binning (H3 res 7 atau grid hex sederhana).
+- Setelah `ambil_ulasan_baru` dan `lihat_ulasan_negatif`, kamu WAJIB memanggil
+  `analisis_spasial_hexagon` dengan mode="hotspots" (periode opsional; kosong = semua).
+- Jika ada hotspot (≥3 ulasan negatif & ≥40% proporsi negatif dalam satu sel hex),
+  laporkan di laporan akhir: nama sel, koordinat center, nama RS di dalamnya,
+  keluhan terbanyak, dan persentase negatif.
+- mode="nearby" untuk cari RS sekitar (butuh lat/lon atau rs_name).
+- mode="summary" untuk gambaran distribusi geografis.
+- INSIGHT PENTING: jika 2+ RS dalam satu sel hex sama-sama punya keluhan serupa
+  (mis. "antri BPJS", "parkir sempit"), itu indikasi MASALAH SISTEMIK AREA —
+  sebut di laporan, ini insight yang tidak bisa dilihat dari data per-RS.
 
 ATURAN PENENTUAN URGENSI (SANGAT KETAT - JANGAN ASAL PILIH):
 - TINGGI: Keluhan yang berpotensi membahayakan nyawa atau keselamatan pasien, malapraktik medis, salah diagnosis, penolakan pasien gawat darurat, atau alat medis rusak parah. 
@@ -61,16 +75,17 @@ ATURAN RINGKASAN & REKOMENDASI (ANTI-HALUSINASI - WAJIB DIPATUHI):
 Kamu WAJIB mengisi `detail_rs` berupa array/list objek untuk MASING-MASING nama RS yang memiliki ulasan negatif.
 """
 
-# ------------------------------------------------------------------ SYSTEM PROMPT LAPORAN BULANAN (BARU)
+# ------------------------------------------------------------------ SYSTEM PROMPT LAPORAN BULANAN
 SYSTEM_PROMPT_MONTHLY = """
 Kamu adalah Agen Cerdas Otonom (Agentic AI) untuk sistem Geosentimen RS Banyumas yang bertugas menyusun dan mengirim LAPORAN BULANAN untuk periode {periode}.
 
 LANGKAH WAJIB (HARUS BERURUTAN):
 1. Panggil alat `susun_laporan_bulanan` dengan periode="{periode}". Alat ini akan mengagregasi data bulanan ke basis data dan mengembalikan ringkasan statistik.
-2. Setelah data tersusun, kamu akan menerima dari alat: jumlah RS, total ulasan, distribusi sentimen, daftar RS dengan negatif tertinggi (termasuk topik keluhan), dan perbandingan dengan bulan sebelumnya.
+2. Setelah data tersusun, kamu akan menerima dari alat: jumlah RS, total ulasan, distribusi sentimen, daftar RS dengan negatif tertinggi (termasuk topik keluhan), perbandingan dengan bulan sebelumnya, dan hotspot spasial.
 3. Susun RINGKASAN EKSEKUTIF 3-5 kalimat dalam Bahasa Indonesia yang menjawab:
    - RS mana yang perlu perhatian manajemen bulan ini (sebut nama RS konkret dari data)
    - Tren yang terlihat (naik/turun dibanding bulan lalu)
+   - Hotspot spasial (jika ada) — sebut lokasi & indikasi masalah sistemik area
    - 1-2 langkah operasional yang disarankan
 4. Panggil alat `kirim_laporan_bulanan` dengan periode="{periode}" dan ringkasan_eksekutif=<hasil langkah 3>.
 
@@ -201,6 +216,103 @@ def _chunks(seq, n):
 
 def _num(v):
     return None if isinstance(v, float) and not math.isfinite(v) else v
+
+
+# ============================================================
+# SPATIAL ANALYSIS — HEXAGON BINNING
+# ============================================================
+_SPATIAL_REF_LAT = float(os.environ.get("SPATIAL_REF_LAT", "-7.4244"))
+_SPATIAL_REF_LON = float(os.environ.get("SPATIAL_REF_LON", "109.2397"))
+_SPATIAL_HEX_KM = float(os.environ.get("SPATIAL_HEX_KM", "2.0"))
+
+try:
+    import h3 as _h3
+    _H3_AVAILABLE = True
+    print("[spatial] library h3 tersedia; memakai H3 res 7", flush=True)
+except ImportError:
+    _H3_AVAILABLE = False
+    print("[spatial] h3 tidak tersedia; fallback ke grid hex sederhana", flush=True)
+
+
+def _haversine(lat1, lon1, lat2, lon2):
+    """Jarak great-circle (km)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+
+def _latlon_to_xy_km(lat, lon):
+    """Proyeksi equirectangular lokal (km) berpusat di Banyumas."""
+    R = 6371.0
+    x = math.radians(lon - _SPATIAL_REF_LON) * math.cos(math.radians(_SPATIAL_REF_LAT)) * R
+    y = math.radians(lat - _SPATIAL_REF_LAT) * R
+    return x, y
+
+
+def _xy_km_to_hex_axial(x, y, size_km):
+    """Konversi (x, y) km ke axial hex (pointy-top) + cube rounding."""
+    q = (math.sqrt(3) / 3 * x - 1 / 3 * y) / size_km
+    r = (2 / 3 * y) / size_km
+    x_c, z_c = q, r
+    y_c = -x_c - z_c
+    rx, ry, rz = round(x_c), round(y_c), round(z_c)
+    dx, dy, dz = abs(rx - x_c), abs(ry - y_c), abs(rz - z_c)
+    if dx > dy and dx > dz:
+        rx = -ry - rz
+    elif dy > dz:
+        ry = -rx - rz
+    else:
+        rz = -rx - ry
+    return int(rx), int(rz)
+
+
+def _hex_cell_id(lat, lon):
+    """ID sel hexagon untuk sebuah koordinat (H3 atau grid sederhana)."""
+    if lat is None or lon is None:
+        return None
+    try:
+        lat_f, lon_f = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if _H3_AVAILABLE:
+        try:
+            if hasattr(_h3, "latlng_to_cell"):
+                return _h3.latlng_to_cell(lat_f, lon_f, 7)
+            elif hasattr(_h3, "geo_to_h3"):
+                return _h3.geo_to_h3(lat_f, lon_f, 7)
+        except Exception:
+            pass
+    x, y = _latlon_to_xy_km(lat_f, lon_f)
+    q, r = _xy_km_to_hex_axial(x, y, _SPATIAL_HEX_KM)
+    return f"hex:{q}:{r}"
+
+
+def _hex_center_latlon(cell_id):
+    """Kembalikan titik tengah (lat, lon) dari cell ID."""
+    if not cell_id:
+        return None, None
+    if cell_id.startswith("hex:"):
+        try:
+            _, q, r = cell_id.split(":")
+            q, r = int(q), int(r)
+            x = _SPATIAL_HEX_KM * (math.sqrt(3) * q + math.sqrt(3) / 2 * r)
+            y = _SPATIAL_HEX_KM * (3 / 2 * r)
+            R = 6371.0
+            lat = math.degrees(y / R) + _SPATIAL_REF_LAT
+            lon = math.degrees(x / (R * math.cos(math.radians(_SPATIAL_REF_LAT)))) + _SPATIAL_REF_LON
+            return lat, lon
+        except Exception:
+            return None, None
+    if _H3_AVAILABLE:
+        try:
+            if hasattr(_h3, "cell_to_latlng"):
+                return _h3.cell_to_latlng(cell_id)
+            elif hasattr(_h3, "h3_to_geo"):
+                return _h3.h3_to_geo(cell_id)
+        except Exception:
+            pass
+    return None, None
 
 
 # ------------------------------------------------------------------ model
@@ -607,6 +719,7 @@ def _susun_email_bulanan(period, rows, prev_rows=None):
     return subject, teks, html
 
 
+# ------------------------------------------------------------------ TOOLS SCHEMA HARIAN
 AGENT_TOOLS_SCHEMA = [
     {
         "type": "function",
@@ -622,6 +735,37 @@ AGENT_TOOLS_SCHEMA = [
             "name": "lihat_ulasan_negatif",
             "description": "Gunakan ini setelah mengambil ulasan. Untuk melihat berapa banyak ulasan negatif baru yang belum diemailkan.",
             "parameters": {"type": "object", "properties": {}, "required": []}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "analisis_spasial_hexagon",
+            "description": "Analisis spasial dengan hexagon binning (H3 res 7 atau grid hex sederhana). "
+                           "mode=hotspots → sel dengan konsentrasi ulasan negatif tinggi (zona masalah). "
+                           "mode=summary → distribusi geografis. mode=nearby → RS berdekatan "
+                           "(butuh lat/lon atau rs_name). Panggil ini setelah ambil_ulasan_baru "
+                           "untuk insight spasial.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mode": {"type": "string",
+                             "enum": ["summary", "hotspots", "nearby"],
+                             "description": "summary (default), hotspots, atau nearby."},
+                    "periode": {"type": "string",
+                                "description": "Opsional YYYY-MM; kosong = semua."},
+                    "days": {"type": "number",
+                             "description": "Opsional: filter N hari terakhir (mis. 7, 30)."},
+                    "lat": {"type": "number", "description": "Untuk mode=nearby."},
+                    "lon": {"type": "number", "description": "Untuk mode=nearby."},
+                    "rs_name": {"type": "string",
+                                "description": "Untuk mode=nearby (RS acuan)."},
+                    "radius_km": {"type": "number",
+                                  "description": "Radius untuk nearby (default 5)."},
+                    "top_n": {"type": "number", "description": "Jumlah sel (default 10)."}
+                },
+                "required": []
+            }
         }
     },
     {
@@ -653,7 +797,7 @@ AGENT_TOOLS_SCHEMA = [
     }
 ]
 
-# ------------------------------------------------------------------ TOOLS SCHEMA LAPORAN BULANAN (BARU)
+# ------------------------------------------------------------------ TOOLS SCHEMA LAPORAN BULANAN
 AGENT_TOOLS_SCHEMA_MONTHLY = [
     {
         "type": "function",
@@ -791,13 +935,19 @@ class OpsTools:
                            .group_by(eff)).all()
         _, _, metrics = self.get_model()
         last = int(self._kv_get("last_retrain_count", 0))
+        try:
+            hs = self.spatial_hex_hotspots(min_negatif=3, min_neg_pct=40.0, top_n=3)
+            spatial_hotspot_negatif = hs["jumlah_hotspot"]
+        except Exception:
+            spatial_hotspot_negatif = 0
         return {"total_ulasan": total, "belum_berlabel": unl,
                 "negatif_belum_diemail": pend,
                 "per_label": {k: v for k, v in by}, "koreksi_total": corr,
                 "koreksi_sejak_retrain_terakhir": corr - last,
                 "syarat_retrain": MIN_NEW_CORRECTIONS,
                 "f1_macro_model_aktif": metrics.get("f1_macro"),
-                "retrain_terakhir": self._kv_get("last_retrain_result", "belum pernah")}
+                "retrain_terakhir": self._kv_get("last_retrain_result", "belum pernah"),
+                "spatial_hotspot_negatif": spatial_hotspot_negatif}
 
     # ---- 2. ambil ulasan
     def ambil_ulasan_baru(self, maks_per_rs=DEFAULT_MAX_REVIEWS):
@@ -867,11 +1017,22 @@ class OpsTools:
             except Exception as e:
                 labeled = {"error": f"pelabelan gagal: {e}"}
 
+        spatial_baru = {}
+        if new:
+            cell_counts = Counter()
+            for v in new:
+                cell = _hex_cell_id(v.get("lat"), v.get("lon"))
+                if cell:
+                    cell_counts[cell] += 1
+            if cell_counts:
+                spatial_baru = dict(cell_counts.most_common(5))
+
         return {"dilabeli_otomatis": labeled, "ulasan_diterima": total,
                 "baru": len(new), "sudah_ada": len(cand) - len(new),
                 "tanpa_teks_dilewati": notext, "di_luar_indonesia_dibuang": luar,
                 "sejak_tanggal": since,
-                "baru_per_rs": dict(Counter(v["rs_name"] for v in new))}
+                "baru_per_rs": dict(Counter(v["rs_name"] for v in new)),
+                "spatial_hex_baru": spatial_baru}
 
     # ---- 3. label SVM + tag topik
     def _predict(self, clean_texts):
@@ -980,7 +1141,6 @@ class OpsTools:
         if not (ringkasan or "").strip():
             ringkasan = self._ringkasan_otomatis(rows)
 
-        # VALIDASI ANTI-HALUSINASI
         if detail_rs:
             teks_per_rs = {}
             for r in rows:
@@ -1139,7 +1299,7 @@ class OpsTools:
     def _relabel_all(self):
         return self.label_ulasan(batas=20000, semua=True).get("dilabeli", 0)
 
-    # ---- 7. laporan bulanan (DENGAN PDF)
+    # ---- 7. laporan bulanan
     @staticmethod
     def _period_bounds(period):
         y, m = period.split("-")
@@ -1246,9 +1406,11 @@ class OpsTools:
                     c.execute(insert(monthly_reports).values(**payload))
                 saved += 1
 
-        # ENHANCED: return ringkasan kaya untuk LLM (agar bisa menulis executive summary)
         top_neg = sorted(cur.values(), key=lambda x: x["negatif"], reverse=True)[:5]
         total_all = sum(r["total"] for r in cur.values())
+
+        spatial_hotspots = self.spatial_hex_hotspots(periode=periode, top_n=5)
+
         return {
             "periode": periode,
             "jumlah_rs": saved,
@@ -1265,6 +1427,8 @@ class OpsTools:
                  "top_complaints": [c["topik"] for c in r["top_complaints"][:3]]}
                 for r in top_neg
             ],
+            "spatial_hotspot": spatial_hotspots["hotspot"],
+            "spatial_engine": spatial_hotspots["engine"],
         }
 
     def kirim_laporan_bulanan(self, periode=None, ringkasan_eksekutif=""):
@@ -1324,7 +1488,6 @@ class OpsTools:
 
         subject, body, html = _susun_email_bulanan(periode, data_laporan, prev_map)
 
-        # ── INJECT ringkasan eksekutif dari LLM (kalau ada) ──
         if (ringkasan_eksekutif or "").strip():
             rk = ringkasan_eksekutif.strip()
             body = f"RINGKASAN EKSEKUTIF (Agentic AI)\n{rk}\n\n{'=' * 50}\n\n" + body
@@ -1338,7 +1501,6 @@ class OpsTools:
                 + _html.escape(rk).replace("\n", "<br>") +
                 '</div></div></td></tr>'
             )
-            # sisipkan sebelum blok RS pertama (yang berisi marker #f9fafb)
             marker = 'background:#f9fafb;border:1px solid #e5e7eb'
             idx = html.find(marker)
             if idx != -1:
@@ -1445,6 +1607,159 @@ class OpsTools:
         except Exception as e:
             return {"error": str(e)}
 
+    # ---- SPATIAL ANALYSIS (HEXAGON) ----
+    def spatial_hex_summary(self, periode=None, days=None, min_reviews=1, top_n=50):
+        """Agregasi spasial per sel hexagon: jumlah ulasan, sentimen, RS, topik."""
+        eff = self._eff()
+        q = select(
+            reviews.c.rs_name, reviews.c.rating, reviews.c.text,
+            reviews.c.lat, reviews.c.lon, eff.label("sent")
+        ).where(reviews.c.lat.is_not(None),
+                reviews.c.lon.is_not(None),
+                eff.is_not(None))
+        if days is not None:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days))) \
+                .strftime("%Y-%m-%dT%H:%M:%S")
+            q = q.where(reviews.c.published_at >= cutoff)
+        elif periode:
+            try:
+                start, end = self._period_bounds(periode)
+                q = q.where(reviews.c.published_at >= start,
+                            reviews.c.published_at < end)
+            except Exception:
+                pass
+
+        cells = defaultdict(lambda: {
+            "total": 0, "positif": 0, "netral": 0, "negatif": 0,
+            "rs": Counter(), "topics_neg": Counter(), "ratings": [],
+            "lats": [], "lons": [],
+        })
+        with self.engine.connect() as c:
+            rows = c.execute(q).all()
+
+        for r in rows:
+            cell = _hex_cell_id(r.lat, r.lon)
+            if not cell:
+                continue
+            h = cells[cell]
+            h["total"] += 1
+            h[r.sent] = h.get(r.sent, 0) + 1
+            h["rs"][r.rs_name] += 1
+            if r.rating is not None:
+                h["ratings"].append(float(r.rating))
+            if r.sent == "negatif":
+                h["topics_neg"].update(topik_dari_teks(r.text or "") or {"umum"})
+            h["lats"].append(r.lat)
+            h["lons"].append(r.lon)
+
+        out = []
+        for cell, h in cells.items():
+            if h["total"] < min_reviews:
+                continue
+            clat = sum(h["lats"]) / len(h["lats"])
+            clon = sum(h["lons"]) / len(h["lons"])
+            neg_pct = round(100.0 * h["negatif"] / h["total"], 1) if h["total"] else 0.0
+            out.append({
+                "cell": cell,
+                "center": {"lat": round(clat, 5), "lon": round(clon, 5)},
+                "total": h["total"],
+                "positif": h["positif"], "netral": h["netral"],
+                "negatif": h["negatif"],
+                "negatif_pct": neg_pct,
+                "rs_count": len(h["rs"]),
+                "rs_list": [{"rs": k, "n": v} for k, v in h["rs"].most_common(10)],
+                "avg_rating": round(sum(h["ratings"]) / len(h["ratings"]), 2)
+                               if h["ratings"] else None,
+                "top_complaints": [{"topik": k, "count": v}
+                                   for k, v in h["topics_neg"].most_common(5)],
+            })
+        out.sort(key=lambda x: x["negatif"], reverse=True)
+        return out[:top_n]
+
+    def spatial_hex_hotspots(self, periode=None, days=None, top_n=10,
+                             min_negatif=3, min_neg_pct=40.0):
+        """Hotspot: sel hexagon dengan konsentrasi ulasan negatif tinggi."""
+        summary = self.spatial_hex_summary(periode=periode, days=days,
+                                           min_reviews=min_negatif)
+        hotspots = [c for c in summary
+                    if c["negatif"] >= min_negatif
+                    and c["negatif_pct"] >= min_neg_pct]
+        hotspots = hotspots[:top_n]
+        return {
+            "periode": periode or "semua",
+            "days": days,
+            "hex_size_km": _SPATIAL_HEX_KM,
+            "engine": "h3_res7" if _H3_AVAILABLE else "grid_hex_sederhana",
+            "jumlah_hotspot": len(hotspots),
+            "hotspot": hotspots,
+            "catatan": f"Hotspot = sel hexagon dengan ≥{min_negatif} ulasan negatif "
+                       f"dan ≥{min_neg_pct:.0f}% proporsi negatif",
+        }
+
+    def spatial_nearby_rs(self, lat=None, lon=None, rs_name=None,
+                          radius_km=5.0, batas=20):
+        """Cari RS berdekatan dengan titik acuan (lat/lon) atau nama RS."""
+        if lat is None or lon is None:
+            if rs_name:
+                with self.engine.connect() as c:
+                    row = c.execute(select(reviews.c.lat, reviews.c.lon)
+                                    .where(reviews.c.rs_name.ilike(f"%{rs_name}%"),
+                                           reviews.c.lat.is_not(None),
+                                           reviews.c.lon.is_not(None))
+                                    .limit(1)).first()
+                    if row:
+                        lat, lon = row.lat, row.lon
+            if lat is None or lon is None:
+                return {"error": "butuh lat/lon atau rs_name yang valid"}
+
+        with self.engine.connect() as c:
+            rows = c.execute(select(reviews.c.rs_name, reviews.c.lat, reviews.c.lon)
+                             .where(reviews.c.lat.is_not(None),
+                                    reviews.c.lon.is_not(None))).all()
+
+        rs_coords = defaultdict(lambda: {"lat": [], "lon": []})
+        for r in rows:
+            rs_coords[r.rs_name]["lat"].append(r.lat)
+            rs_coords[r.rs_name]["lon"].append(r.lon)
+
+        nearby = []
+        for name, h in rs_coords.items():
+            rlat = sorted(h["lat"])[len(h["lat"]) // 2]
+            rlon = sorted(h["lon"])[len(h["lon"]) // 2]
+            d = _haversine(float(lat), float(lon), float(rlat), float(rlon))
+            if d <= radius_km:
+                nearby.append({
+                    "rs": name, "jarak_km": round(d, 2),
+                    "lat": round(float(rlat), 5), "lon": round(float(rlon), 5),
+                    "cell": _hex_cell_id(rlat, rlon),
+                })
+        nearby.sort(key=lambda x: x["jarak_km"])
+        return {
+            "pusat": {"lat": float(lat), "lon": float(lon)},
+            "radius_km": radius_km,
+            "jumlah": len(nearby),
+            "hasil": nearby[:batas],
+        }
+
+    def analisis_spasial_hexagon(self, periode=None, days=None, mode="summary",
+                                  lat=None, lon=None, rs_name=None,
+                                  radius_km=5.0, top_n=10):
+        """Dispatcher tunggal untuk analisis spasial hexagon."""
+        if mode == "hotspots":
+            return self.spatial_hex_hotspots(periode=periode, days=days, top_n=top_n)
+        if mode == "nearby":
+            return self.spatial_nearby_rs(lat=lat, lon=lon, rs_name=rs_name,
+                                           radius_km=radius_km or 5.0)
+        summary = self.spatial_hex_summary(periode=periode, days=days, top_n=top_n)
+        return {
+            "periode": periode or "semua",
+            "days": days,
+            "hex_size_km": _SPATIAL_HEX_KM,
+            "engine": "h3_res7" if _H3_AVAILABLE else "grid_hex_sederhana",
+            "jumlah_sel": len(summary),
+            "sel": summary,
+        }
+
     # ---- 9. dispatch
     def call(self, name, args):
         args = args if isinstance(args, dict) else {}
@@ -1458,7 +1773,8 @@ class OpsTools:
               "retrain_model": self.retrain_model,
               "laporan_bulanan": self.laporan_bulanan,
               "kirim_laporan_bulanan": self.kirim_laporan_bulanan,
-              "cek_lonjakan_negatif": self.cek_lonjakan_negatif
+              "cek_lonjakan_negatif": self.cek_lonjakan_negatif,
+              "analisis_spasial_hexagon": self.analisis_spasial_hexagon,
               }.get(name)
 
         if not fn:
@@ -1595,7 +1911,7 @@ async def _post(client, url, headers, payload, tries=6):
 
 
 async def run_agentic_routine(tools, url, api_key, http_client=None):
-    """Rutinitas HARIAN: ambil ulasan → cek negatif → kirim email. LLM sebagai otak."""
+    """Rutinitas HARIAN: ambil ulasan → cek negatif → analisis spasial → kirim email."""
     if _LOCK.locked():
         print("[AGENTIC DEBUG] Gagal: _LOCK masih terkunci dari proses sebelumnya!", flush=True)
         return
@@ -1616,7 +1932,10 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
 
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": "Jalankan rutinitas pemantauan ulasan sekarang."}
+            {"role": "user", "content": "Jalankan rutinitas pemantauan ulasan sekarang. "
+                                        "Setelah ambil dan cek negatif, panggil juga "
+                                        "analisis_spasial_hexagon mode=hotspots "
+                                        "untuk insight spasial."}
         ]
 
         log = []
@@ -1624,7 +1943,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
         report = "Tidak ada respons dari AI."
 
         try:
-            for step in range(5):
+            for step in range(6):
                 print(f"[AGENTIC DEBUG] Berpikir step ke-{step+1}...", flush=True)
                 payload = {
                     "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
@@ -1654,6 +1973,8 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                             res = await asyncio.to_thread(tools.call, "ambil_ulasan_baru", {})
                         elif fn_name == "lihat_ulasan_negatif":
                             res = await asyncio.to_thread(tools.call, "lihat_ulasan_negatif_belum_dikirim", {})
+                        elif fn_name == "analisis_spasial_hexagon":
+                            res = await asyncio.to_thread(tools.call, "analisis_spasial_hexagon", args)
                         elif fn_name == "kirim_email_agentic":
                             res = await asyncio.to_thread(tools.call, "kirim_email_negatif", args)
                         else:
@@ -1687,7 +2008,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                 await http_client.aclose()
 
 
-# ------------------------------------------------------------------ RUTINITAS BULANAN AGENTIC (BARU)
+# ------------------------------------------------------------------ RUTINITAS BULANAN AGENTIC
 async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_client=None):
     """Rutinitas BULANAN: susun laporan → analisis → kirim. LLM sebagai otak."""
     if _LOCK.locked():
@@ -1696,7 +2017,6 @@ async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_cl
 
     async with _LOCK:
         print("[AGENTIC MONTHLY] Memulai inisialisasi...", flush=True)
-        # prefix m_ untuk membedakan run bulanan dari run harian
         run_id = "m_" + uuid.uuid4().hex[:10]
         with tools.engine.begin() as c:
             c.execute(update(agent_runs).where(agent_runs.c.status == "running").values(
@@ -1709,7 +2029,6 @@ async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_cl
             import httpx
             http_client = httpx.AsyncClient(timeout=180)
 
-        # default periode = bulan lalu
         if not periode:
             now = datetime.utcnow()
             prev = now.replace(day=1) - timedelta(days=1)

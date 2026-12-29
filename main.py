@@ -19,10 +19,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from model_baru import bersihkan, muat_model_baru
-# ── TAMBAHAN: import run_agentic_monthly_routine ──
 from ops_agent import (OpsTools, make_engine, init_db, load_active_model,
                        export_reviews, run_agentic_routine,
-                       run_agentic_monthly_routine,          # ← BARU
+                       run_agentic_monthly_routine,
                        ops_running, agent_runs,
                        last_run_info, _susun_email, SYSTEM_PROMPT,
                        reviews as REVIEWS_TBL, rs_info)
@@ -267,6 +266,7 @@ def reload_rs_info():
         print(f"[rs] info RS tidak dimuat: {e}", flush=True)
         INFO = {}
 
+
 def _deploy_model(pipe, le, metrics):
     global pipeline, label_encoder, ACCURACY, PRECISION_MACRO, RECALL_MACRO, \
         F1_MACRO, CV_F1_MACRO
@@ -465,7 +465,6 @@ def agent_retrain(background: BackgroundTasks,
     return {"status": "dimulai"}
 
 
-# ── TAMBAHAN: LAPORAN BULANAN VIA AGENTIC AI ──
 async def _laporan_bulanan_job(periode=None):
     """Jalankan laporan bulanan via Agentic AI (Groq sebagai otak)."""
     print("[BACKGROUND] Memulai rutinitas agentic laporan bulanan...", flush=True)
@@ -520,7 +519,8 @@ def health_agent():
 
 
 @app.get("/reviews.json")
-def reviews_json():
+def reviews_json(x_agent_token: str = Header(default=None)):
+    _need_token(x_agent_token)
     return export_reviews(ENGINE)
 
 
@@ -590,6 +590,66 @@ async def refresh(background: BackgroundTasks):
 @app.get("/refresh/status")
 def refresh_status():
     return last_run_info(ENGINE)
+
+
+# ═══════════════════════════════════════════════════════════════
+# TAMBAHAN: ENDPOINT SPASIAL HEXAGON (untuk dashboard)
+# ═══════════════════════════════════════════════════════════════
+
+@app.get("/spasial/hexagon")
+def spasial_hexagon(
+    mode: str = "summary",
+    periode: Optional[str] = None,
+    days: Optional[int] = None,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    rs_name: Optional[str] = None,
+    radius_km: float = 5.0,
+    top_n: int = 50,
+    x_agent_token: str = Header(default=None),
+):
+    """
+    Endpoint untuk dashboard menampilkan analisis spasial hexagon.
+    Parameter:
+      - mode: 'summary' (default), 'hotspots', 'nearby'
+      - periode: YYYY-MM (opsional)
+      - days: filter N hari terakhir (mis. 7, 30) — prioritas > periode
+      - lat, lon: untuk mode='nearby'
+      - rs_name: nama RS untuk mode='nearby' (alternatif lat/lon)
+      - radius_km: radius untuk nearby (default 5)
+      - top_n: jumlah sel hex (default 50)
+    """
+    if x_agent_token and AGENT_RUN_TOKEN:
+        _need_token(x_agent_token)
+
+    return OPS.analisis_spasial_hexagon(
+        mode=mode,
+        periode=periode,
+        days=days,
+        lat=lat,
+        lon=lon,
+        rs_name=rs_name,
+        radius_km=radius_km,
+        top_n=top_n,
+    )
+
+
+@app.get("/spasial/hotspots")
+def spasial_hotspots(
+    periode: Optional[str] = None,
+    days: Optional[int] = None,
+    top_n: int = 10,
+    min_negatif: int = 3,
+    min_neg_pct: float = 40.0,
+    x_agent_token: str = Header(default=None),
+):
+    """Shortcut: hanya hotspot (subset dari /spasial/hexagon?mode=hotspots)."""
+    if x_agent_token and AGENT_RUN_TOKEN:
+        _need_token(x_agent_token)
+    return OPS.spatial_hex_hotspots(
+        periode=periode, days=days, top_n=top_n,
+        min_negatif=min_negatif, min_neg_pct=min_neg_pct,
+    )
 
 
 def custom_openapi():

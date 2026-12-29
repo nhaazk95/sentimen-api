@@ -1,0 +1,2 @@
+﻿file,total_baris,baris_label_valid,label_tidak_berubah,label_berubah,persentase_label_berubah,label_final_vs_konsensus_berbeda
+test_ground_truth_konsensus_v3.csv,2284,2284,2267,17,0.74,0

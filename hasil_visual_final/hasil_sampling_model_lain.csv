@@ -1,0 +1,21 @@
+﻿Model,Strategi,Best Params,F1-macro CV,F1-macro Uji,Recall Negatif,Recall Netral,Precision Negatif,Accuracy,Waktu (s)
+Naive Bayes,Tanpa penanganan,{'clf__alpha': 0.1},0.6904,0.7398,0.9458,0.1875,0.882,0.982,7.9
+Naive Bayes,Class weight,{'clf__alpha': 0.1},0.7158,0.6654,1.0,0.75,0.636,0.9291,6.9
+Naive Bayes,Undersampling,{'clf__alpha': 1.0},0.715,0.6608,0.994,0.75,0.6157,0.9256,7.1
+Naive Bayes,Oversampling,{'clf__alpha': 0.5},0.7584,0.7338,0.994,0.75,0.7971,0.961,7.7
+Logistic Regression,Tanpa penanganan,{'clf__C': 10},0.7651,0.8709,0.9518,0.625,0.9937,0.9912,12.0
+Logistic Regression,Class weight,{'clf__C': 10},0.793,0.8664,0.9819,0.75,0.9645,0.9899,11.8
+Logistic Regression,Undersampling,{'clf__C': 10},0.7093,0.648,0.9458,0.9375,0.7811,0.9015,10.1
+Logistic Regression,Oversampling,{'clf__C': 10},0.8087,0.8298,0.988,1.0,0.9591,0.9838,15.5
+Complement NB,Tanpa penanganan,{'clf__alpha': 0.1},0.706,0.716,0.994,0.25,0.7143,0.9667,7.3
+Complement NB,Class weight,{'clf__alpha': 0.1},0.706,0.716,0.994,0.25,0.7143,0.9667,7.6
+Complement NB,Undersampling,{'clf__alpha': 1.0},0.72,0.6663,0.988,0.75,0.6586,0.9304,7.4
+Complement NB,Oversampling,{'clf__alpha': 0.5},0.7586,0.7388,0.9699,0.75,0.7854,0.9615,8.1
+Random Forest,Tanpa penanganan,"{'clf__max_depth': None, 'clf__n_estimators': 200}",0.7233,0.7274,0.8494,0.1875,0.9724,0.9807,72.7
+Random Forest,Class weight,"{'clf__max_depth': None, 'clf__n_estimators': 200}",0.7441,0.7494,0.8373,0.375,0.9653,0.9772,76.7
+Random Forest,Undersampling,"{'clf__max_depth': None, 'clf__n_estimators': 200}",0.695,0.6153,0.8133,1.0,0.7542,0.88,32.6
+Random Forest,Oversampling,"{'clf__max_depth': None, 'clf__n_estimators': 200}",0.792,0.8173,0.8735,0.875,0.9355,0.9777,126.3
+SVM,Tanpa penanganan,"{'clf__C': 10, 'clf__kernel': 'linear'}",0.7714,0.8537,0.9398,0.8125,0.9873,0.9877,123.6
+SVM,Class weight,"{'clf__C': 10, 'clf__kernel': 'linear'}",0.7835,0.861,0.9518,0.8125,0.9875,0.9895,129.9
+SVM,Undersampling,"{'clf__C': 1, 'clf__kernel': 'linear'}",0.6929,0.6387,0.9518,0.9375,0.7783,0.8866,20.1
+SVM,Oversampling,"{'clf__C': 10, 'clf__kernel': 'linear'}",0.8027,0.8038,0.9398,0.9375,0.9811,0.9803,511.9
