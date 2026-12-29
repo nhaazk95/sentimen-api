@@ -15,3 +15,31 @@ psycopg2-binary
 apify-client
 fpdf2==2.7.9
 h3==4.1.2
+# === main.py (FastAPI backend) ===
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+
+# === ML pipeline (dipakai model_baru + cek.py) ===
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+imbalanced-learn>=0.11
+joblib>=1.3
+scipy>=1.10
+
+# === Agentic AI (ops_agent) ===
+openai>=1.0                 # Groq: pakai API OpenAI-compatible
+requests>=2.31
+python-dotenv>=1.0
+resend>=2.0                 # email notifikasi
+
+# === Scheduler (kalau ops_agent pakai cron) ===
+apscheduler>=3.10
+pytz>=2024.1
+
+# === Visualisasi (untuk cek.py; opsional di prod) ===
+matplotlib>=3.7
+seaborn>=0.12
