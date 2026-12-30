@@ -2076,7 +2076,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                     "tool_choice": "auto",
                     "temperature": 0.2
                 }
-                resp = await http_client.post(url, headers=headers, json=payload)
+                resp = await _post(http_client, url, headers, payload)
                 print(f"[AGENTIC DEBUG] Status Groq: {resp.status_code}", flush=True)
                 if resp.status_code != 200:
                     print(f"[AGENTIC DEBUG] Isi error Groq: {resp.text}", flush=True)
@@ -2179,7 +2179,7 @@ async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_cl
                     "tool_choice": "auto",
                     "temperature": 0.3
                 }
-                resp = await http_client.post(url, headers=headers, json=payload)
+                resp = await _post(http_client, url, headers, payload)
                 print(f"[AGENTIC MONTHLY] Status Groq: {resp.status_code}", flush=True)
                 if resp.status_code != 200:
                     print(f"[AGENTIC MONTHLY] Error: {resp.text}", flush=True)
