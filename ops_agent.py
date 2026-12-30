@@ -73,6 +73,19 @@ ATURAN RINGKASAN & REKOMENDASI (ANTI-HALUSINASI - WAJIB DIPATUHI):
 6. Jika kamu tidak yakin, gunakan kalimat: "Perlu verifikasi lebih lanjut oleh pihak RS."
 
 Kamu WAJIB mengisi `detail_rs` berupa array/list objek untuk MASING-MASING nama RS yang memiliki ulasan negatif.
+
+ATURAN INSIGHT SPASIAL (WAJIB DIPATUHI):
+1. Saat memanggil `kirim_email_agentic`, kamu WAJIB mengisi field `insight_spasial`.
+2. `insight_spasial` = 1-3 kalimat yang WAJIB menyebut:
+   - Nama sel hexagon atau koordinat lokasi (dari KONTEKS SPASIAL atau hasil `analisis_spasial_hexagon`)
+   - % negatif dan jumlah ulasan di sel itu
+   - Nama RS yang ada di dalam sel tersebut
+   - Topik keluhan dominan di sel
+3. JIKA ada 2+ RS di sel yang sama dengan keluhan serupa -> sebut "indikasi masalah sistemik area".
+4. JIKA tidak ada hotspot -> tulis: "Tidak ditemukan klaster spasial signifikan pada periode ini."
+5. DILARANG mengarang data spasial. Sumber kebenaran hanya:
+   - Blok "KONTEKS SPASIAL" di pesan user, ATAU
+   - Output tool `analisis_spasial_hexagon`.
 """
 
 # ------------------------------------------------------------------ SYSTEM PROMPT LAPORAN BULANAN
@@ -554,7 +567,7 @@ if FPDF is not None:
 
 
 # ------------------------------------------------------------------ email negatif harian
-def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):
+def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None, insight_spasial=""):
     esc = _html.escape
     by = defaultdict(list)
     for r in sorted(rows, key=lambda r: str(r.published_at or ""), reverse=True):
@@ -569,6 +582,10 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
     subject = f"[{urgensi}] {n} Ulasan Negatif Baru - {k} RS"
 
     t = [f"ULASAN NEGATIF BARU ({urgensi})", waktu, f"{n} ulasan negatif di {k} rumah sakit", ""]
+    if (insight_spasial or "").strip():
+        t.append("== INSIGHT SPASIAL (HEXAGON) ==")
+        t.append(insight_spasial)
+        t.append("")
     for rs, items in by.items():
         t.append(f"== {rs} ({len(items)} ulasan) ==")
         rsk = map_ringkasan.get(rs, "")
@@ -622,6 +639,19 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
             '</td></tr>'
             f'<tr><td style="padding:2px 28px 0 28px;">{"".join(kartu(r) for r in items)}</td></tr>')
 
+    spatial_html = ""
+    if (insight_spasial or "").strip():
+        spatial_html = (
+            '<tr><td style="padding:18px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
+            '<div style="background:#ecfdf5;border-left:4px solid #059669;'
+            'border-radius:6px;padding:12px 14px;margin-top:8px;">'
+            '<div style="font-size:11px;font-weight:700;color:#047857;letter-spacing:.5px;">'
+            '\U0001F5FA\uFE0F INSIGHT SPASIAL (HEXAGON)</div>'
+            '<div style="font-size:13px;line-height:1.55;color:#064e3b;margin-top:6px;">'
+            + esc(insight_spasial).replace("\n", "<br>") +
+            '</div></div></td></tr>'
+        )
+
     html = (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
@@ -637,6 +667,7 @@ def _susun_email(rows, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs
         '<tr><td style="padding:18px 28px 0 28px;font-family:Arial,Helvetica,sans-serif;">'
         f'<span style="font-size:30px;font-weight:700;color:#dc2626;">{n}</span>'
         f'<span style="font-size:14px;color:#374151;"> ulasan negatif di {k} rumah sakit</span></td></tr>'
+        + spatial_html
         + "".join(bagian) +
         '<tr><td style="padding:22px 28px 24px 28px;font-family:Arial,Helvetica,sans-serif;">'
         '<div style="border-top:1px solid #e5e7eb;padding-top:14px;font-size:12px;line-height:1.6;color:#6b7280;">'
@@ -824,9 +855,13 @@ AGENT_TOOLS_SCHEMA = [
                             },
                             "required": ["rs", "ringkasan", "rekomendasi"]
                         }
+                    },
+                    "insight_spasial": {
+                        "type": "string",
+                        "description": "1-3 kalimat insight spasial BERBASIS data hexagon yang kamu terima. Sebut sel/koordinat, % negatif, nama RS di dalam sel, dan topik dominan. Jika tidak ada hotspot, tulis 'Tidak ditemukan klaster spasial signifikan.' Jangan mengarang."
                     }
                 },
-                "required": ["urgensi", "detail_rs"]
+                "required": ["urgensi", "detail_rs", "insight_spasial"]
             }
         }
     }
@@ -1155,7 +1190,7 @@ class OpsTools:
         return True, "OK"
     # =========================================================
 
-    def kirim_email_negatif(self, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None):
+    def kirim_email_negatif(self, ringkasan="", urgensi="RENDAH", rekomendasi="", detail_rs=None, insight_spasial=""):
         to = (os.environ.get("NOTIFY_TO") or "").strip()
         if not to:
             return {"error": "NOTIFY_TO belum diset"}
@@ -1193,7 +1228,8 @@ class OpsTools:
         recipients = [x.strip() for x in to.split(",") if x.strip()]
         subject, body, html = _susun_email(
             rows, ringkasan=ringkasan, urgensi=urgensi,
-            rekomendasi=rekomendasi, detail_rs=detail_rs
+            rekomendasi=rekomendasi, detail_rs=detail_rs,
+            insight_spasial=insight_spasial
         )
         try:
             if provider == "smtp":
@@ -1909,6 +1945,28 @@ class OpsTools:
                 "jam_sejak_run_sukses": None if umur is None else round(umur, 1)}
 
 
+def _safe_json_for_llm(obj, max_chars=6000):
+    """JSON-safe truncation: pangkas list/string, JANGAN potong di tengah JSON."""
+    s = json.dumps(obj, ensure_ascii=False)
+    if len(s) <= max_chars:
+        return s
+    if isinstance(obj, dict):
+        obj = dict(obj)
+        for k in list(obj.keys()):
+            v = obj[k]
+            if isinstance(v, list) and len(v) > 5:
+                obj[k] = v[:5]
+            elif isinstance(v, str) and len(v) > 800:
+                obj[k] = v[:800] + " ...(dipotong)"
+        s2 = json.dumps(obj, ensure_ascii=False)
+        if len(s2) > max_chars:
+            biggest = max(obj.keys(), key=lambda x: len(json.dumps(obj[x], ensure_ascii=False)))
+            obj[biggest] = "(dipotong karena terlalu besar; panggil tool dengan parameter lebih sempit)"
+            s2 = json.dumps(obj, ensure_ascii=False)
+        return s2
+    return s[:max_chars]
+
+
 _LOCK = asyncio.Lock()
 
 
@@ -1965,12 +2023,43 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
             import httpx
             http_client = httpx.AsyncClient(timeout=120)
 
+        # ---- WAJIB: pre-compute spasial hexagon (tidak bergantung LLM) ----
+        _spatial_ctx = "(belum ada data spasial)"
+        try:
+            _sp = tools.analisis_spasial_hexagon(mode="hotspots", days=7, top_n=5)
+            if _sp.get("jumlah_hotspot", 0) > 0:
+                _L = [f"ANALISIS SPASIAL HEXAGON (7 hari terakhir, hex "
+                      f"{_sp.get('hex_size_km')} km, engine {_sp.get('engine')}):"]
+                _L.append(f"Total hotspot: {_sp['jumlah_hotspot']}")
+                for _i, _h in enumerate(_sp["hotspot"][:5], 1):
+                    _rs = ", ".join(f"{x['rs']}({x['n']})" for x in _h["rs_list"][:3])
+                    _tp = ", ".join(f"{t['topik']}({t['count']}x)"
+                                    for t in _h["top_complaints"][:3])
+                    _L.append(
+                        f"  #{_i} Sel {_h['cell']} @ ({_h['center']['lat']}, "
+                        f"{_h['center']['lon']}): {_h['total']} ulasan | "
+                        f"{_h['negatif_pct']}% negatif | rating {_h['avg_rating']} | "
+                        f"RS: {_rs or '-'} | topik: {_tp or '-'}"
+                    )
+                _spatial_ctx = "\n".join(_L)
+            else:
+                _spatial_ctx = ("ANALISIS SPASIAL: tidak ditemukan hotspot signifikan "
+                                "(threshold: >=3 negatif & >=40% negatif) dalam 7 hari terakhir.")
+        except Exception as _e:
+            _spatial_ctx = f"(analisis spasial gagal: {_e})"
+            print(f"[AGENTIC DEBUG] Pre-spatial gagal: {_e}", flush=True)
+
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": "Jalankan rutinitas pemantauan ulasan sekarang. "
-                                        "Setelah ambil dan cek negatif, panggil juga "
-                                        "analisis_spasial_hexagon mode=hotspots "
-                                        "untuk insight spasial."}
+            {"role": "user", "content":
+                "Jalankan rutinitas pemantauan ulasan sekarang.\n\n"
+                "== KONTEKS SPASIAL (SUDAH DIHITUNG, WAJIB DIPAKAI) ==\n"
+                f"{_spatial_ctx}\n"
+                "== AKHIR KONTEKS SPASIAL ==\n\n"
+                "Setelah ambil & cek negatif, saat memanggil `kirim_email_agentic` "
+                "kamu WAJIB mengisi field `insight_spasial` dengan 1-3 kalimat yang "
+                "menyebut sel/koordinat, % negatif, RS di dalam sel, dan topik dominan. "
+                "Jika tidak ada hotspot, tulis: 'Tidak ditemukan klaster spasial signifikan.'"}
         ]
 
         log = []
@@ -2020,7 +2109,7 @@ async def run_agentic_routine(tools, url, api_key, http_client=None):
                             "tool_call_id": tc["id"],
                             "role": "tool",
                             "name": fn_name,
-                            "content": json.dumps(res, ensure_ascii=False)[:2000]
+                            "content": _safe_json_for_llm(res, 6000)
                         })
                 else:
                     final_report = msg.get("content", "Selesai.")
@@ -2128,7 +2217,7 @@ async def run_agentic_monthly_routine(tools, url, api_key, periode=None, http_cl
                             "tool_call_id": tc["id"],
                             "role": "tool",
                             "name": fn_name,
-                            "content": json.dumps(res, ensure_ascii=False)[:2000]
+                            "content": _safe_json_for_llm(res, 6000)
                         })
                 else:
                     final_report = msg.get("content", "Selesai.")
