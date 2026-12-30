@@ -8,13 +8,14 @@ import time
 import traceback
 from collections import Counter, defaultdict
 from typing import Optional
-from fastapi.staticfiles import StaticFiles
+
 import numpy as np
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -32,12 +33,14 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
+
 def _ops_payload():
     base = {"model": GROQ_MODEL, "temperature": 0.2, "max_tokens": 1500}
     effort = os.environ.get("OPS_REASONING_EFFORT", "low")
     if effort:
         base["reasoning_effort"] = effort
     return base
+
 
 # 1. Inisialisasi Model & Metrics
 pipeline, label_encoder, _metrics = muat_model_baru("model_terbaik1.pkl", "metrics.json")
@@ -56,14 +59,16 @@ RECALL_MACRO = _metrics.get('recall_macro', 0)
 F1_MACRO = _metrics.get('f1_macro', 0)
 CV_F1_MACRO = _metrics.get('cv_f1_macro', 0)
 
+
 def preprocess(text):
     return bersihkan(text)
 
+
 app = FastAPI()
 
-if not os.path.exists("static"):
-    os.makedirs("static")
-app.mount("/dashboard", StaticFiles(directory="static", html=True), name="static")
+# ⬇️ CATATAN: mount StaticFiles /dashboard DIPINDAH ke paling bawah file.
+# Jika di-mount di sini, ia akan menelan /dashboard/data (404).
+# Pastikan folder "static" tetap dibuat di bawah sebelum mount.
 
 ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -288,6 +293,7 @@ def _current_model():
 OPS = OpsTools(ENGINE, preprocess, _current_model, _deploy_model)
 
 AGENT_RUN_TOKEN = os.environ.get("AGENT_RUN_TOKEN")
+
 
 def _need_token(tok):
     if not AGENT_RUN_TOKEN or not hmac.compare_digest(
@@ -682,3 +688,7 @@ def custom_openapi():
 
 
 app.openapi = custom_openapi
+
+if not os.path.exists("static"):
+    os.makedirs("static")
+app.mount("/dashboard", StaticFiles(directory="static", html=True), name="static")
